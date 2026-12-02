@@ -13,39 +13,22 @@
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 #app{display:flex;height:100vh}
-#sidebar{width:360px;min-width:300px;max-width:420px;background:#fff;display:flex;flex-direction:column;border-right:1px solid var(--line);box-shadow:2px 0 12px rgba(0,0,0,.06);z-index:20;transition:margin-left .25s}
+#sidebar{width:360px;min-width:300px;max-width:420px;background:#fff;display:flex;flex-direction:column;border-right:1px solid var(--line);box-shadow:2px 0 12px rgba(0,0,0,.06);z-index:20;transition:margin-left .25s;position:relative;overflow:hidden}
 #sidebar.collapsed{margin-left:-360px}
 #mapWrap{flex:1;position:relative}
 #map{position:absolute;inset:0}
-
-/* SIDEBAR HEADER */
-.sb-head{background:var(--navy);color:#fff;padding:12px 14px}
+.sb-head{background:var(--navy);color:#fff;padding:12px 14px;position:relative;z-index:30}
 .sb-head .row1{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sb-head h1{font-size:16px;margin:0;font-weight:700}
 .sb-head .stats{font-size:11px;color:#c9d6e4;margin-top:3px}
-.icon-btn{background:rgba(255,255,255,.12);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+.icon-btn{background:rgba(255,255,255,.12);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .15s}
 .icon-btn:hover{background:rgba(255,255,255,.22)}
-
-/* ============ MENU PANEL — fixed, high z-index, body-level ============ */
-#menuPanel{
-  position:fixed;
-  background:#fff;
-  border-radius:12px;
-  box-shadow:0 12px 40px rgba(0,0,0,.28);
-  z-index:9000;              /* above sidebar (20), leaflet (400), FAB (1000), overlays (2000) */
-  width:290px;
-  max-width:calc(100vw - 16px);
-  max-height:calc(100vh - 90px);
-  overflow-y:auto;
-  display:none;
-  color:#111;
-  border:1px solid #e2e8f0;
-}
-#menuPanel.open{display:block}
-.menu-section{padding:6px 0;border-bottom:1px solid #eef1f4}
+#menuPanel{background:#fff;border-bottom:1px solid var(--line);overflow-y:auto;max-height:0;transition:max-height .28s ease-out;flex-shrink:0;position:relative;z-index:25;border-left:3px solid var(--green)}
+#menuPanel.open{max-height:70vh;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.menu-section{padding:4px 0;border-bottom:1px solid #eef1f4}
 .menu-section:last-child{border-bottom:none}
-.menu-section h4{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:0;padding:6px 14px}
-.menu-item{display:flex;align-items:flex-start;gap:10px;padding:9px 14px;font-size:13px;cursor:pointer;color:#111;background:none;border:none;width:100%;text-align:left;font-family:inherit;line-height:1.3}
+.menu-section h4{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:0;padding:8px 16px 4px}
+.menu-item{display:flex;align-items:flex-start;gap:10px;padding:9px 16px;font-size:13px;cursor:pointer;color:#111;background:none;border:none;width:100%;text-align:left;font-family:inherit;line-height:1.3}
 .menu-item:hover{background:#eef4fb}
 .menu-item .mi-icon{width:20px;text-align:center;font-size:15px;flex-shrink:0;margin-top:1px}
 .menu-item .mi-label{flex:1;font-weight:600}
@@ -54,9 +37,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .menu-item.primary:hover{filter:brightness(1.08)}
 .menu-item.primary .mi-hint{color:#d4ecd9}
 .menu-item.danger{color:var(--red)}
-
-/* SEARCH + LAYERS */
-.sb-search{padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfc}
+.sb-search{padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfc;flex-shrink:0}
 .sb-search input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px}
 .sb-search input:focus{outline:none;border-color:var(--navy2);box-shadow:0 0 0 3px rgba(18,60,99,.1)}
 .sb-body{flex:1;overflow-y:auto;padding:6px 0}
@@ -73,17 +54,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .legend-item .label{flex:1}
 .legend-item .count{font-size:10.5px;color:var(--muted);background:#eef1f4;padding:1px 7px;border-radius:10px;font-weight:600}
 .legend-item .clear{font-size:10px;color:var(--navy2);font-weight:700;margin-left:4px}
-.sb-foot{border-top:1px solid var(--line);padding:8px 14px;font-size:10px;color:var(--muted);background:#fafbfc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}
+.sb-foot{border-top:1px solid var(--line);padding:8px 14px;font-size:10px;color:var(--muted);background:#fafbfc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;flex-shrink:0}
 .sb-foot a{color:var(--navy2);text-decoration:none}
-
-/* MAP CONTROLS */
 #toggleSidebar{position:absolute;top:12px;left:12px;z-index:800;background:#fff;border:none;border-radius:8px;width:36px;height:36px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:16px}
 #toggleSidebar:hover{background:#f1f5f9}
 .adding-mode #map{cursor:crosshair}
 .adding-banner{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:24px;font-size:12px;z-index:800;display:none;box-shadow:0 2px 12px rgba(0,0,0,.3)}
 .adding-mode .adding-banner{display:block}
-
-/* FAB STACK */
 .fab-stack{position:absolute;right:14px;bottom:24px;z-index:900;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
 .fab{background:#fff;border:none;border-radius:50%;width:44px;height:44px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.22);font-size:18px;display:flex;align-items:center;justify-content:center;transition:transform .15s}
 .fab:hover{transform:scale(1.08);background:#f1f5f9}
@@ -92,11 +69,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .fab-wrap{position:relative;display:flex;align-items:center}
 .fab-label{background:var(--navy);color:#fff;font-size:11px;padding:4px 9px;border-radius:6px;white-space:nowrap;opacity:0;transform:translateX(6px);transition:.15s;pointer-events:none;position:absolute;right:64px;top:50%;margin-top:-11px}
 .fab-wrap:hover .fab-label{opacity:1;transform:translateX(0)}
-
-/* DIALOGS */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:5000;padding:12px;overflow-y:auto;align-items:flex-start;justify-content:center}
 .overlay.open{display:flex}
-.card{background:#fff;width:100%;max-width:620px;border-radius:14px;box-shadow:0 12px 48px rgba(0,0,0,.35);margin:auto;display:flex;flex-direction:column;max-height:92vh}
+.card{background:#fff;width:100%;max-width:640px;border-radius:14px;box-shadow:0 12px 48px rgba(0,0,0,.35);margin:auto;display:flex;flex-direction:column;max-height:92vh}
 .card-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;background:#fafbfc;border-radius:14px 14px 0 0}
 .card-head .ttl{flex:1;font-size:15px;font-weight:700;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card-head .actions{display:flex;gap:4px}
@@ -118,6 +93,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .b-green{background:var(--green);color:#fff}
 .b-navy{background:var(--navy);color:#fff}
 .b-grey{background:#e5e7eb;color:#111}
+.b-green:disabled{opacity:.45;cursor:not-allowed}
 
 /* FORM */
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -126,21 +102,45 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .field label{font-size:11.5px;font-weight:700;color:#333}
 .field input,.field select,.field textarea{padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;background:#fff}
 .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--navy2);box-shadow:0 0 0 3px rgba(18,60,99,.1)}
-.field input.invalid{border-color:var(--red);background:#fff5f5}
+.field input.invalid,.field select.invalid,.field textarea.invalid{border-color:var(--red);background:#fff5f5}
 .field .err{color:var(--red);font-size:10.5px;display:none}
 .field .err.show{display:block}
+.field .hint-line{font-size:10px;color:var(--muted);margin-top:2px;min-height:12px}
+.field .hint-line.ok{color:var(--green);font-weight:600}
 .section-title{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.6px;margin-top:6px;padding-top:8px;border-top:1px solid #eef1f4}
 .sugg{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--line);border-top:none;border-radius:0 0 8px 8px;max-height:180px;overflow-y:auto;z-index:6000;display:none;box-shadow:0 4px 12px rgba(0,0,0,.08)}
 .sugg.show{display:block}
 .sugg div{padding:8px 10px;font-size:12.5px;cursor:pointer}
 .sugg div:hover{background:#e8f0fe}
 .sugg .add-new{color:var(--navy);font-weight:700;border-top:1px dashed #d0d7e0}
+.unit-row{display:grid;grid-template-columns:2fr 1fr;gap:6px}
+.required-star{color:var(--red);font-weight:700}
 
-/* TOAST */
+/* WIZARD */
+.wiz-step{display:none}
+.wiz-step.active{display:block}
+.wiz-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #eef1f4}
+.wiz-badge{background:var(--navy);color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+.wiz-title{font-size:14px;font-weight:700;color:var(--navy)}
+.wiz-sub{font-size:11px;color:var(--muted);margin-top:1px}
+.radio-card{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.radio-card label{display:flex;align-items:flex-start;gap:10px;padding:14px;border:2px solid var(--line);border-radius:10px;cursor:pointer;transition:.15s;background:#fff}
+.radio-card label:hover{border-color:var(--navy2);background:#f8fbff}
+.radio-card input[type=radio]{margin-top:2px;accent-color:var(--navy2);width:18px;height:18px;flex-shrink:0}
+.radio-card label.selected{border-color:var(--green);background:#f3fbf5;box-shadow:0 0 0 3px rgba(13,101,45,.08)}
+.radio-card .rc-title{font-size:14px;font-weight:700;color:var(--navy)}
+.radio-card .rc-desc{font-size:11.5px;color:var(--muted);margin-top:2px}
+.wiz-nav{display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid #eef1f4}
+
+/* FX banner */
+.fx-banner{background:#eef7ff;border:1px solid #7aa7d9;border-radius:8px;padding:8px 12px;font-size:12px;color:#0b2a4a;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.fx-banner .rate{font-weight:700;font-family:ui-monospace,Menlo,monospace}
+.fx-banner .refresh{background:#fff;border:1px solid #7aa7d9;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;color:var(--navy);font-weight:600}
+.fx-banner .refresh:hover{background:#dbeafe}
+
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;z-index:10000;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center}
 .toast.show{opacity:1}
-
-@media print{ #sidebar,#toggleSidebar,.fab-stack,.adding-banner,.toast,.overlay,#menuPanel{display:none!important} #mapWrap{position:static;height:100vh} #map{height:100vh!important} }
+@media print{ #sidebar,#toggleSidebar,.fab-stack,.adding-banner,.toast,.overlay{display:none!important} #mapWrap{position:static;height:100vh} #map{height:100vh!important} }
 @media(max-width:640px){
   #app{flex-direction:column}
   #sidebar{width:100%;max-width:none;height:50vh;order:2;border-right:none;border-top:1px solid var(--line);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
@@ -148,6 +148,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
   #mapWrap{order:1;height:50vh}
   .form-grid{grid-template-columns:1fr}
   .fab-stack{bottom:16px;right:10px}
+  #menuPanel.open{max-height:50vh}
 }
 </style>
 </head>
@@ -163,6 +164,33 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
         </div>
         <button class="icon-btn" id="menuBtn" onclick="toggleMenu(event)" title="Menu">⋮</button>
         <button class="icon-btn" onclick="document.getElementById('sidebar').classList.toggle('collapsed')" title="Collapse">◀</button>
+      </div>
+    </div>
+
+    <div id="menuPanel" role="menu">
+      <div class="menu-section">
+        <h4>Map</h4>
+        <button class="menu-item" onclick="closeMenu();openEdit(null)"><span class="mi-icon">➕</span><span class="mi-label">Add Property<span class="mi-hint">Create a new pin</span></span></button>
+        <button class="menu-item" onclick="closeMenu();copyMap()"><span class="mi-icon">📋</span><span class="mi-label">Copy Map<span class="mi-hint">Shareable link with data</span></span></button>
+        <button class="menu-item" onclick="closeMenu();embedMap()"><span class="mi-icon">🔗</span><span class="mi-label">Embed on Website<span class="mi-hint">Copy iframe snippet</span></span></button>
+        <button class="menu-item" onclick="closeMenu();printMap()"><span class="mi-icon">🖨</span><span class="mi-label">Print Map<span class="mi-hint">Save as PDF or paper</span></span></button>
+      </div>
+      <div class="menu-section">
+        <h4>Export</h4>
+        <button class="menu-item primary" onclick="closeMenu();exportKML()"><span class="mi-icon">⬇</span><span class="mi-label">Export KML<span class="mi-hint">Google My Maps–ready</span></span></button>
+        <button class="menu-item" onclick="closeMenu();exportCSV()"><span class="mi-icon">📊</span><span class="mi-label">Export Excel / CSV<span class="mi-hint">Excel & My Maps ready</span></span></button>
+        <button class="menu-item" onclick="closeMenu();exportKMZ()"><span class="mi-icon">📦</span><span class="mi-label">Export KMZ<span class="mi-hint">Zipped KML</span></span></button>
+        <button class="menu-item" onclick="closeMenu();exportGeoJSON()"><span class="mi-icon">🌐</span><span class="mi-label">Export GeoJSON<span class="mi-hint">For GIS tools</span></span></button>
+      </div>
+      <div class="menu-section">
+        <h4>Google My Maps</h4>
+        <button class="menu-item" onclick="closeMenu();openMyMapsImport()"><span class="mi-icon">🗺</span><span class="mi-label">Import to My Maps<span class="mi-hint">Opens My Maps to upload</span></span></button>
+      </div>
+      <div class="menu-section">
+        <h4>Data</h4>
+        <button class="menu-item" onclick="closeMenu();exportJSON()"><span class="mi-icon">💾</span><span class="mi-label">Backup (JSON)<span class="mi-hint">Full database snapshot</span></span></button>
+        <button class="menu-item" onclick="closeMenu();importJSON()"><span class="mi-icon">📥</span><span class="mi-label">Restore (JSON)<span class="mi-hint">Load a backup</span></span></button>
+        <button class="menu-item danger" onclick="closeMenu();clearAll()"><span class="mi-icon">🗑</span><span class="mi-label">Clear All Data<span class="mi-hint">Cannot be undone</span></span></button>
       </div>
     </div>
 
@@ -203,41 +231,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
     <div id="map"></div>
     <button id="toggleSidebar" onclick="document.getElementById('sidebar').classList.toggle('collapsed')" title="Toggle sidebar">☰</button>
     <div class="adding-banner">Click on the map to place the property pin</div>
-
     <div class="fab-stack">
       <div class="fab-wrap"><span class="fab-label">Add Property</span><button class="fab primary" onclick="toggleAddPin()" title="Add Property">➕</button></div>
       <div class="fab-wrap"><span class="fab-label">My Location</span><button class="fab" onclick="useMyLocation()" title="My location">📍</button></div>
       <div class="fab-wrap"><span class="fab-label">Fit All Pins</span><button class="fab" onclick="fitAll()" title="Fit all">🎯</button></div>
-      <div class="fab-wrap"><span class="fab-label">Menu</span><button class="fab" id="fabMenuBtn" onclick="toggleMenu(event)" title="Menu">⋮</button></div>
+      <div class="fab-wrap"><span class="fab-label">Menu</span><button class="fab" id="fabMenuBtn" onclick="openMenuFromFab(event)" title="Menu">⋮</button></div>
     </div>
-  </div>
-</div>
-
-<!-- MENU PANEL — body level, fixed positioned -->
-<div id="menuPanel" role="menu">
-  <div class="menu-section">
-    <h4>Map</h4>
-    <button class="menu-item" onclick="closeMenu();openEdit(null)"><span class="mi-icon">➕</span><span class="mi-label">Add Property<span class="mi-hint">Create a new pin</span></span></button>
-    <button class="menu-item" onclick="closeMenu();copyMap()"><span class="mi-icon">📋</span><span class="mi-label">Copy Map<span class="mi-hint">Shareable link with data</span></span></button>
-    <button class="menu-item" onclick="closeMenu();embedMap()"><span class="mi-icon">🔗</span><span class="mi-label">Embed on Website<span class="mi-hint">Copy iframe snippet</span></span></button>
-    <button class="menu-item" onclick="closeMenu();printMap()"><span class="mi-icon">🖨</span><span class="mi-label">Print Map<span class="mi-hint">Save as PDF or paper</span></span></button>
-  </div>
-  <div class="menu-section">
-    <h4>Export</h4>
-    <button class="menu-item primary" onclick="closeMenu();exportKML()"><span class="mi-icon">⬇</span><span class="mi-label">Export KML<span class="mi-hint">Google My Maps–ready</span></span></button>
-    <button class="menu-item" onclick="closeMenu();exportCSV()"><span class="mi-icon">📊</span><span class="mi-label">Export Excel / CSV<span class="mi-hint">Excel & My Maps ready</span></span></button>
-    <button class="menu-item" onclick="closeMenu();exportKMZ()"><span class="mi-icon">📦</span><span class="mi-label">Export KMZ<span class="mi-hint">Zipped KML</span></span></button>
-    <button class="menu-item" onclick="closeMenu();exportGeoJSON()"><span class="mi-icon">🌐</span><span class="mi-label">Export GeoJSON<span class="mi-hint">For GIS tools</span></span></button>
-  </div>
-  <div class="menu-section">
-    <h4>Google My Maps</h4>
-    <button class="menu-item" onclick="closeMenu();openMyMapsImport()"><span class="mi-icon">🗺</span><span class="mi-label">Import to My Maps<span class="mi-hint">Opens My Maps to upload</span></span></button>
-  </div>
-  <div class="menu-section">
-    <h4>Data</h4>
-    <button class="menu-item" onclick="closeMenu();exportJSON()"><span class="mi-icon">💾</span><span class="mi-label">Backup (JSON)<span class="mi-hint">Full database snapshot</span></span></button>
-    <button class="menu-item" onclick="closeMenu();importJSON()"><span class="mi-icon">📥</span><span class="mi-label">Restore (JSON)<span class="mi-hint">Load a backup</span></span></button>
-    <button class="menu-item danger" onclick="closeMenu();clearAll()"><span class="mi-icon">🗑</span><span class="mi-label">Clear All Data<span class="mi-hint">Cannot be undone</span></span></button>
   </div>
 </div>
 
@@ -271,55 +270,220 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
     <div class="card-body">
       <div class="form-grid">
         <div class="section-title">Property</div>
-        <div class="field full"><label>Property Name *</label><input id="eName" placeholder="e.g. Sunset Villa" autocomplete="off"><div class="err" id="errName">Required</div></div>
-        <div class="field"><label>Developer</label><input id="eDev" placeholder="e.g. Gold Fields Estates" autocomplete="off"></div>
-        <div class="field"><label>Property Type</label>
-          <select id="eType"><option>Residential</option><option>Commercial</option></select>
-        </div>
+        <div class="field full"><label>Property Name <span class="required-star">*</span></label><input id="eName" placeholder="e.g. Sunset Villa" autocomplete="off" maxlength="120"><div class="err" id="errName">Required (1–120 characters)</div></div>
+        <div class="field"><label>Developer</label><input id="eDev" placeholder="e.g. Gold Fields Estates" autocomplete="off" maxlength="120"></div>
+
         <div class="section-title">Location (type to search)</div>
-        <div class="field"><label>Region *</label>
-          <input id="eRegion" placeholder="e.g. Greater Accra" autocomplete="off" oninput="suggestRegion(this)" onfocus="suggestRegion(this)">
+        <div class="field"><label>Region <span class="required-star">*</span></label>
+          <input id="eRegion" placeholder="e.g. Greater Accra" autocomplete="off" oninput="suggestRegion(this)" onfocus="suggestRegion(this)" maxlength="60">
           <div class="sugg" id="suggRegion"></div>
-          <div class="err" id="errRegion">Required</div>
+          <div class="err" id="errRegion">Required — pick from suggestions or add new</div>
         </div>
         <div class="field"><label>City / Town</label>
-          <input id="eCity" placeholder="e.g. Acc" autocomplete="off" oninput="suggestCity(this)" onfocus="suggestCity(this)">
+          <input id="eCity" placeholder="e.g. Acc" autocomplete="off" oninput="suggestCity(this)" onfocus="suggestCity(this)" maxlength="60">
           <div class="sugg" id="suggCity"></div>
         </div>
-        <div class="field"><label>Neighbourhood / Area *</label>
-          <input id="eArea" placeholder="e.g. Kanda" autocomplete="off" oninput="suggestArea(this)" onfocus="suggestArea(this)">
+        <div class="field"><label>Neighbourhood / Area <span class="required-star">*</span></label>
+          <input id="eArea" placeholder="e.g. Kanda" autocomplete="off" oninput="suggestArea(this)" onfocus="suggestArea(this)" maxlength="80">
           <div class="sugg" id="suggArea"></div>
           <div class="err" id="errArea">Required</div>
         </div>
         <div class="field"><label>Street Name</label>
-          <input id="eStreet" placeholder="e.g. Kanda Highway" autocomplete="off" oninput="suggestStreet(this)" onfocus="suggestStreet(this)">
+          <input id="eStreet" placeholder="e.g. Kanda Highway" autocomplete="off" oninput="suggestStreet(this)" onfocus="suggestStreet(this)" maxlength="120">
           <div class="sugg" id="suggStreet"></div>
         </div>
-        <div class="field"><label>Ghana Post GPS</label><input id="eGps" placeholder="GA-123-4567" autocomplete="off"></div>
-        <div class="field"><label>Latitude</label><input id="eLat" type="number" step="0.000001" placeholder="5.6037"></div>
-        <div class="field"><label>Longitude</label><input id="eLng" type="number" step="0.000001" placeholder="-0.1870"></div>
-        <div class="section-title">Dimensions</div>
-        <div class="field"><label>Bedrooms</label><input id="eBed" type="number" min="0"></div>
-        <div class="field"><label>Bathrooms</label><input id="eBath" type="number" min="0"></div>
-        <div class="field"><label>Washrooms</label><input id="eWash" type="number" min="0"></div>
-        <div class="field"><label>Total Floor Area</label><input id="eFloorArea" placeholder="e.g. 250 sqm"></div>
-        <div class="field full"><label>Land Size</label><input id="eLand" placeholder="e.g. 1.02 acre"></div>
+        <div class="field"><label>Ghana Post GPS</label>
+          <input id="eGps" placeholder="GA-123-4567" autocomplete="off" maxlength="12" oninput="formatGps(this)">
+          <div class="hint-line" id="gpsHint">Format: AA-###-####</div>
+        </div>
+        <div class="field"><label>Latitude</label>
+          <input id="eLat" type="number" step="0.000001" min="-1.5" max="11.5" placeholder="5.6037">
+          <div class="err" id="errLat">Must be between -1.5 and 11.5</div>
+        </div>
+        <div class="field"><label>Longitude</label>
+          <input id="eLng" type="number" step="0.000001" min="-3.5" max="1.5" placeholder="-0.1870">
+          <div class="err" id="errLng">Must be between -3.5 and 1.5</div>
+        </div>
+
+        <!-- WIZARD: Property Type → Sub-Type → Details -->
+        <div class="section-title">Property Classification</div>
+
+        <!-- STEP 1 -->
+        <div class="wiz-step active" id="wizStep1">
+          <div class="wiz-header">
+            <div class="wiz-badge">1</div>
+            <div><div class="wiz-title">Select Property Type</div><div class="wiz-sub">Choose one category to continue</div></div>
+          </div>
+          <div class="radio-card">
+            <label id="rcRes" onclick="pickType('Residential')">
+              <input type="radio" name="ptype" value="Residential" onchange="pickType('Residential')">
+              <div><div class="rc-title">🏠 RESIDENTIAL</div><div class="rc-desc">Homes, apartments, townhouses</div></div>
+            </label>
+            <label id="rcCom" onclick="pickType('Commercial')">
+              <input type="radio" name="ptype" value="Commercial" onchange="pickType('Commercial')">
+              <div><div class="rc-title">🏢 COMMERCIAL</div><div class="rc-desc">Offices, retail, warehouses</div></div>
+            </label>
+          </div>
+          <div class="wiz-nav">
+            <button class="btn b-green" style="flex:1;padding:10px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer" id="wiz1Next" onclick="wizNext(1)" disabled>Next ></button>
+          </div>
+        </div>
+
+        <!-- STEP 2 RESIDENTIAL -->
+        <div class="wiz-step" id="wizStep2Res">
+          <div class="wiz-header">
+            <div class="wiz-badge">2</div>
+            <div><div class="wiz-title">Residential — Choose Sub-Type</div><div class="wiz-sub">Pick the residential property style</div></div>
+          </div>
+          <div class="field">
+            <label>Residential Sub-Type <span class="required-star">*</span></label>
+            <select id="eResSub" onchange="onSubTypePick()">
+              <option value="">— select —</option>
+              <option>Townhouse</option><option>House</option><option>Apartment</option>
+              <option>Detached</option><option>Semi-Detached</option>
+            </select>
+            <div class="err" id="errResSub">Required</div>
+          </div>
+          <div class="wiz-nav">
+            <button class="btn b-grey" style="flex:1;padding:10px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer" onclick="wizBack(2)">< Back</button>
+            <button class="btn b-green" style="flex:1;padding:10px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer" id="wiz2NextRes" onclick="wizNext(2)" disabled>Next ></button>
+          </div>
+        </div>
+
+        <!-- STEP 2 COMMERCIAL -->
+        <div class="wiz-step" id="wizStep2Com">
+          <div class="wiz-header">
+            <div class="wiz-badge">2</div>
+            <div><div class="wiz-title">Commercial — Choose Sub-Type</div><div class="wiz-sub">Pick the commercial property style</div></div>
+          </div>
+          <div class="field">
+            <label>Commercial Sub-Type <span class="required-star">*</span></label>
+            <select id="eComSub" onchange="onSubTypePick()">
+              <option value="">— select —</option>
+              <option>Office</option><option>Retail</option><option>Warehouse</option>
+              <option>Shops</option><option>Mall</option>
+            </select>
+            <div class="err" id="errComSub">Required</div>
+          </div>
+          <div class="wiz-nav">
+            <button class="btn b-grey" style="flex:1;padding:10px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer" onclick="wizBack(2)">< Back</button>
+            <button class="btn b-green" style="flex:1;padding:10px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer" id="wiz2NextCom" onclick="wizNext(2)" disabled>Next ></button>
+          </div>
+        </div>
+
+        <!-- STEP 3 RESIDENTIAL -->
+        <div class="wiz-step" id="wizStep3Res">
+          <div class="wiz-header">
+            <div class="wiz-badge">3</div>
+            <div><div class="wiz-title">Residential Details</div><div class="wiz-sub" id="resDetailsSub">—</div></div>
+          </div>
+          <div class="field"><label>Bedroom</label><input id="eBed" type="number" min="0" max="20" step="1" placeholder="0–20"></div>
+          <div class="field"><label>Bathroom</label><input id="eBath" type="number" min="0" max="20" step="1" placeholder="0–20"></div>
+          <div class="field"><label>Washroom</label><input id="eWash" type="number" min="0" max="20" step="1" placeholder="0–20"></div>
+          <div class="field"><label>Total Floor / Fl.</label><input id="eFloors" type="number" min="0" max="50" step="1" placeholder="0–50"></div>
+          <div class="wiz-nav">
+            <button class="btn b-grey" style="flex:1;padding:10px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer" onclick="wizBack(3)">< Back</button>
+          </div>
+        </div>
+
+        <!-- STEP 3 COMMERCIAL -->
+        <div class="wiz-step" id="wizStep3Com">
+          <div class="wiz-header">
+            <div class="wiz-badge">3</div>
+            <div><div class="wiz-title">Commercial Details</div><div class="wiz-sub" id="comDetailsSub">—</div></div>
+          </div>
+          <div class="field"><label>Washroom</label><input id="cWash" type="number" min="0" max="20" step="1" placeholder="0–20"></div>
+          <div class="field"><label>Total Floor</label><input id="cFloors" type="number" min="0" max="50" step="1" placeholder="0–50"></div>
+          <div class="field"><label>Land Size (acre) <span class="required-star">*</span></label>
+            <input id="cLand" type="number" min="0.01" max="10000" step="0.01" placeholder="e.g. 0.5">
+            <div class="hint-line" id="cLandHint"></div>
+            <div class="err" id="errCLand">Required for commercial (0.01–10,000 acre)</div>
+          </div>
+          <div class="wiz-nav">
+            <button class="btn b-grey" style="flex:1;padding:10px;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer" onclick="wizBack(3)">< Back</button>
+          </div>
+        </div>
+
+        <!-- Floor area applies to both types -->
+        <div class="section-title">Floor Area</div>
+        <div class="field full"><label>Floor Area (sqm) <span class="required-star">*</span></label>
+          <input id="eFloorArea" type="number" min="1" max="100000" step="0.01" placeholder="e.g. 250">
+          <div class="hint-line" id="floorAreaHint"></div>
+          <div class="err" id="errFloorArea">Required (1–100,000 sqm)</div>
+        </div>
+
+        <!-- Land size applies to residential only (commercial has it in its own step) -->
+        <div class="field full" id="resLandWrapper" style="display:none">
+          <label>Land Size (acre) <span class="required-star">*</span></label>
+          <input id="rLand" type="number" min="0.01" max="10000" step="0.01" placeholder="e.g. 0.5">
+          <div class="hint-line" id="rLandHint"></div>
+          <div class="err" id="errRLand">Required for residential (0.01–10,000 acre)</div>
+        </div>
+
+        <!-- Transaction -->
         <div class="section-title">Transaction</div>
         <div class="field"><label>Transaction Type</label>
-          <select id="eTxType"><option>Sale</option><option>Rental</option></select>
+          <select id="eTxType" onchange="onTxTypeChange()"><option>Sale</option><option>Rental</option></select>
         </div>
-        <div class="field"><label>Date of Transaction</label><input id="eTxDate" type="date"></div>
-        <div class="field"><label>Unexpired Term</label><input id="eTerm" placeholder="e.g. 45 years"></div>
-        <div class="field"><label>Interest</label><input id="eInterest" placeholder="e.g. Freehold"></div>
-        <div class="field"><label>Title Status</label><input id="eTitleStatus" placeholder="e.g. Registered"></div>
+        <div class="field"><label>Date of Transaction</label>
+          <input id="eTxDate" type="date" min="1990-01-01" max="2099-12-31">
+        </div>
+        <div class="field"><label>Unexpired Term</label>
+          <div class="unit-row">
+            <input id="eTerm" type="number" min="0" max="999" step="1" placeholder="e.g. 45">
+            <select id="eTermUnit"><option value="years" selected>years</option><option value="months">months</option></select>
+          </div>
+        </div>
+        <div class="field"><label>Interest</label>
+          <select id="eInterest">
+            <option value="">— select —</option>
+            <option>Freehold</option><option>Leasehold</option><option>Sub-Lease</option><option>Tenancy</option>
+          </select>
+        </div>
+        <div class="field"><label>Title Status</label>
+          <select id="eTitleStatus">
+            <option value="">— select —</option>
+            <option>Registered</option><option>Unregistered</option><option>In Progress</option><option>Disputed</option>
+          </select>
+        </div>
         <div class="field"><label>Arms Length Transaction</label>
           <select id="eArms"><option value="">—</option><option>Yes</option><option>No</option></select>
         </div>
-        <div class="field"><label>Amount (GHS)</label><input id="eAmount" type="number" placeholder="152000"></div>
-        <div class="field"><label>Amount (USD)</label><input id="eAmountUsd" type="number" placeholder="12000"></div>
-        <div class="field full"><label>Brief Description</label><textarea id="eDesc" rows="2"></textarea></div>
-        <div class="field"><label>Source of Data</label><input id="eSource"></div>
-        <div class="field"><label>Data Type</label><input id="eDataType"></div>
+
+        <div class="section-title">Pricing</div>
+        <div class="full">
+          <div class="fx-banner">
+            <span>💱 FX: <span class="rate" id="fxRate">loading…</span></span>
+            <button type="button" class="refresh" onclick="fetchFxRate(true)">Refresh</button>
+          </div>
+        </div>
+        <div class="field"><label>Amount (GHS) <span class="required-star" id="amountStar" style="display:none">*</span></label>
+          <input id="eAmount" type="number" min="0" max="100000000000" step="0.01" placeholder="e.g. 152000" oninput="onAmountInput('ghs')">
+          <div class="err" id="errAmount">Required for Sale transactions</div>
+        </div>
+        <div class="field"><label>Amount (USD)</label>
+          <input id="eAmountUsd" type="number" min="0" max="100000000000" step="0.01" placeholder="e.g. 12000" oninput="onAmountInput('usd')">
+        </div>
+
+        <div class="section-title">Metadata</div>
+        <div class="field full"><label>Brief Description</label><textarea id="eDesc" rows="2" maxlength="1000" placeholder="Max 1000 characters"></textarea></div>
+        <div class="field"><label>Source of Data</label>
+          <select id="eSource">
+            <option value="">— select —</option>
+            <option>Lands Commission</option>
+            <option>Valuation Firm</option>
+            <option>Valuer</option>
+            <option>Real Estate Broker</option>
+            <option>Listing Portal</option>
+          </select>
+        </div>
+        <div class="field"><label>Data Type</label>
+          <select id="eDataType">
+            <option value="">— select —</option>
+            <option>Actual Transaction</option>
+            <option>Asking Price</option>
+          </select>
+        </div>
       </div>
     </div>
     <div class="card-foot">
@@ -335,9 +499,20 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 <script>
 const LS_KEY = 'gh_market_v1';
 const LS_LOCS = 'gh_locs_v1';
+const LS_FX = 'gh_fx_v1';
 const REGIONS = ["Greater Accra","Ashanti","Western","Central","Eastern","Volta","Northern","Upper East","Upper West","Bono","Bono East","Ahafo","Western North","Oti","Savannah","North East"];
 const TX_COLORS = { Sale:'#0f9d8f', Rental:'#1a4d8f' };
 const REGION_PALETTE = ['#e8710a','#7b1fa2','#0288d1','#388e3c','#c2185b','#f9a825','#5d4037','#455a64','#00796b','#8e24aa','#d32f2f','#1976d2','#689f38','#f57c00','#303f9f','#afb42b'];
+
+/* 1 acre = 4046.86 sqm */
+const ACRE_TO_SQM = 4046.86;
+
+/* FX API */
+const FX_API = 'https://fx-api.fluentax.com/v1/Banks/GHCB/DailyRates/Latest?currencies=USD&currencies=EUR&currencies=GBP';
+const FX_DEFAULT = { USD: 0.065, EUR: 0.060, GBP: 0.051, fetchedAt: null, source: 'default' };
+let fxRates = JSON.parse(localStorage.getItem(LS_FX) || 'null') || {...FX_DEFAULT};
+let suppressAmountSync = false;
+
 const GH_LOCS = {
   "Greater Accra": {
     "Accra": {
@@ -397,57 +572,26 @@ let filters = { tx:null, region:null };
 let addingMode = false;
 let currentId = null;
 let pendingPin = null;
+let currentType = '';
+let currentStep = 1;
 
-/* ---- MENU: fixed positioning under the button ---- */
+/* ---- MENU ---- */
 function toggleMenu(e){
   if(e) e.stopPropagation();
-  const panel = document.getElementById('menuPanel');
-  const btn = (e && e.currentTarget) ? e.currentTarget : document.getElementById('menuBtn');
-  if(panel.classList.contains('open')){
-    panel.classList.remove('open');
-    return;
-  }
-  // show first so we can measure it
-  panel.style.visibility = 'hidden';
-  panel.classList.add('open');
-  const rect = btn.getBoundingClientRect();
-  const pw = panel.offsetWidth;
-  const ph = panel.offsetHeight;
-  // align right edge of panel to right edge of button, prefer dropping down
-  let left = rect.right - pw;
-  let top = rect.bottom + 6;
-  // keep inside viewport horizontally
-  if(left < 8) left = 8;
-  if(left + pw > window.innerWidth - 8) left = window.innerWidth - pw - 8;
-  // flip up if it would overflow bottom
-  if(top + ph > window.innerHeight - 8){
-    top = rect.top - ph - 6;
-    if(top < 8) top = 8;
-  }
-  panel.style.left = left + 'px';
-  panel.style.top = top + 'px';
-  panel.style.visibility = 'visible';
+  document.getElementById('menuPanel').classList.toggle('open');
 }
-function closeMenu(){
-  document.getElementById('menuPanel').classList.remove('open');
+function closeMenu(){ document.getElementById('menuPanel').classList.remove('open'); }
+function openMenuFromFab(e){
+  if(e) e.stopPropagation();
+  const sb = document.getElementById('sidebar');
+  if(sb.classList.contains('collapsed')) sb.classList.remove('collapsed');
+  setTimeout(()=>document.getElementById('menuPanel').classList.add('open'), 260);
 }
-// close on outside click — but allow clicks on toggle buttons
 document.addEventListener('click', e=>{
-  const panel = document.getElementById('menuPanel');
-  if(!panel.classList.contains('open')) return;
-  if(e.target.closest('#menuPanel')) return;
-  if(e.target.closest('#menuBtn') || e.target.closest('#fabMenuBtn')) return;
-  closeMenu();
-});
-// close on Escape
-document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeMenu(); });
-// close menu on window resize/scroll so it doesn't float oddly
-window.addEventListener('resize', closeMenu);
-
-/* close suggestions on outside click */
-document.addEventListener('click', e=>{
+  if(!e.target.closest('#menuPanel') && !e.target.closest('#menuBtn') && !e.target.closest('#fabMenuBtn')) closeMenu();
   if(!e.target.closest('.field')) document.querySelectorAll('.sugg').forEach(s=>s.classList.remove('show'));
 });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeMenu(); });
 
 /* ---- STORAGE ---- */
 function load(){
@@ -458,11 +602,72 @@ function save(){ localStorage.setItem(LS_KEY, JSON.stringify(props)); }
 function seed(){
   const now = new Date().toISOString();
   props = [
-    {id:'seed_1',name:'Undeveloped Land in Ashalaja',developer:'Private Owner',type:'Residential',region:'Greater Accra',city:'Accra',area:'Ashalaja',street:'Ashalaja Road',gps:'',lat:5.6576954,lng:-0.3644445,bed:'',bath:'',wash:'',floorArea:'',land:'1.02 acre',txType:'Sale',txDate:'2025-11-15',term:'',interest:'Freehold',titleStatus:'Unregistered',arms:'Yes',amount:152000,amountUsd:12000,desc:'Undeveloped land for residential development.',source:'Field survey',dataType:'Primary',createdAt:now,updatedAt:now},
-    {id:'seed_2',name:'Sunset Villa',developer:'Gold Fields Estates Ltd',type:'Residential',region:'Greater Accra',city:'Accra',area:'Kanda',street:'Kanda Highway',gps:'GA-123-4567',lat:5.587,lng:-0.178,bed:4,bath:3,wash:2,floorArea:'250 sqm',land:'0.5 acre',txType:'Rental',txDate:'2025-10-02',term:'45 years',interest:'Leasehold',titleStatus:'Registered',arms:'Yes',amount:8500,amountUsd:700,desc:'4-bedroom detached house in Kanda.',source:'Agent listing',dataType:'Secondary',createdAt:now,updatedAt:now},
-    {id:'seed_3',name:'Adum Office Complex',developer:'Ashanti Realty',type:'Commercial',region:'Ashanti',city:'Kumasi',area:'Adum',street:'Prempeh II Street',gps:'AK-456-7890',lat:6.688,lng:-1.624,bed:'',bath:'',wash:3,floorArea:'800 sqm',land:'0.8 acre',txType:'Sale',txDate:'2025-09-20',term:'',interest:'Freehold',titleStatus:'Registered',arms:'No',amount:2400000,amountUsd:200000,desc:'Commercial office complex in Adum.',source:'Public records',dataType:'Secondary',createdAt:now,updatedAt:now}
+    {id:'seed_1',name:'Undeveloped Land in Ashalaja',developer:'Private Owner',type:'Residential',resSub:'',comSub:'',region:'Greater Accra',city:'Accra',area:'Ashalaja',street:'Ashalaja Road',gps:'',lat:5.6576954,lng:-0.3644445,bed:null,bath:null,wash:null,floors:null,floorArea:null,land:1.02,landSqm:4127.78,txType:'Sale',txDate:'2025-11-15',term:null,termUnit:'years',interest:'Freehold',titleStatus:'Unregistered',arms:'Yes',amount:152000,amountUsd:9880,desc:'Undeveloped land for residential development.',source:'Lands Commission',dataType:'Actual Transaction',createdAt:now,updatedAt:now},
+    {id:'seed_2',name:'Sunset Villa',developer:'Gold Fields Estates Ltd',type:'Residential',resSub:'Detached',comSub:'',region:'Greater Accra',city:'Accra',area:'Kanda',street:'Kanda Highway',gps:'GA-123-4567',lat:5.587,lng:-0.178,bed:4,bath:3,wash:2,floors:2,floorArea:250,land:0.5,landSqm:2023.43,txType:'Rental',txDate:'2025-10-02',term:45,termUnit:'years',interest:'Leasehold',titleStatus:'Registered',arms:'Yes',amount:8500,amountUsd:552.5,desc:'4-bedroom detached house in Kanda.',source:'Real Estate Broker',dataType:'Asking Price',createdAt:now,updatedAt:now},
+    {id:'seed_3',name:'Adum Office Complex',developer:'Ashanti Realty',type:'Commercial',resSub:'',comSub:'Office',region:'Ashanti',city:'Kumasi',area:'Adum',street:'Prempeh II Street',gps:'AK-456-7890',lat:6.688,lng:-1.624,bed:null,bath:null,wash:3,floors:3,floorArea:800,land:0.8,landSqm:3237.49,txType:'Sale',txDate:'2025-09-20',term:null,termUnit:'years',interest:'Freehold',titleStatus:'Registered',arms:'No',amount:2400000,amountUsd:156000,desc:'Commercial office complex in Adum.',source:'Valuation Firm',dataType:'Actual Transaction',createdAt:now,updatedAt:now}
   ];
   save();
+}
+
+/* ---- FX ---- */
+async function fetchFxRate(force){
+  const rateEl = document.getElementById('fxRate');
+  if(rateEl) rateEl.textContent = 'loading…';
+  try{
+    const res = await fetch(FX_API, { headers:{ 'Accept':'application/json' } });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    // The API shape may vary; try common patterns
+    let ghsToUsd = null;
+    // Pattern A: { data: { rates: { USD: x } } } (rates as GHS per 1 unit)
+    // Pattern B: { rates: { USD: x } }
+    // Pattern C: { data: [ { currency: 'USD', rate: x } ] }
+    const tryFind = (obj) => {
+      if(!obj) return null;
+      if(typeof obj.USD === 'number') return obj.USD;
+      if(Array.isArray(obj)) {
+        const usd = obj.find(o => (o.currency||o.Currency||'').toUpperCase()==='USD');
+        if(usd) return usd.rate ?? usd.Rate ?? usd.buy ?? usd.Buy;
+      }
+      return null;
+    };
+    let candidate = tryFind(data?.data?.rates) ?? tryFind(data?.rates) ?? tryFind(data?.data) ?? tryFind(data?.Rates) ?? tryFind(data);
+    if(candidate != null){
+      // If candidate > 1, it's likely GHS per USD → convert to USD per GHS
+      ghsToUsd = candidate > 1 ? (1 / candidate) : candidate;
+    }
+    if(ghsToUsd == null) throw new Error('Could not parse USD rate');
+    fxRates = { ...fxRates, USD: ghsToUsd, fetchedAt: new Date().toISOString(), source:'live' };
+    localStorage.setItem(LS_FX, JSON.stringify(fxRates));
+    updateFxBanner();
+    if(force) toast('FX rate updated');
+  }catch(e){
+    console.warn('FX fetch failed', e);
+    if(rateEl) rateEl.textContent = `${fxRates.USD.toFixed(5)} USD/GHS (offline)`;
+    if(force) toast('FX fetch failed — using cached rate');
+  }
+}
+function updateFxBanner(){
+  const el = document.getElementById('fxRate');
+  if(!el) return;
+  const rate = fxRates.USD;
+  const src = fxRates.source==='live' ? 'live' : 'cached';
+  el.textContent = `1 GHS = ${rate.toFixed(5)} USD (${src})`;
+}
+function onAmountInput(which){
+  if(suppressAmountSync) return;
+  const rate = fxRates.USD;
+  suppressAmountSync = true;
+  if(which==='ghs'){
+    const ghs = parseFloat(document.getElementById('eAmount').value);
+    if(!isNaN(ghs) && ghs>0){ document.getElementById('eAmountUsd').value = (ghs * rate).toFixed(2); }
+    else document.getElementById('eAmountUsd').value = '';
+  } else {
+    const usd = parseFloat(document.getElementById('eAmountUsd').value);
+    if(!isNaN(usd) && usd>0){ document.getElementById('eAmount').value = (usd / rate).toFixed(2); }
+    else document.getElementById('eAmount').value = '';
+  }
+  suppressAmountSync = false;
 }
 
 /* ---- MAP ---- */
@@ -559,24 +764,44 @@ function toggleTx(tx){ filters.tx = filters.tx===tx?null:tx; refresh(); }
 function toggleRegion(r){ filters.region = filters.region===r?null:r; refresh(); }
 
 /* ---- INSPECTOR ---- */
+function fmtLand(p){
+  if(p.land==null) return null;
+  return `${p.land} acre (${p.landSqm? Number(p.landSqm).toFixed(2)+' sqm' : ''})`.trim();
+}
+function fmtFloorArea(p){
+  if(p.floorArea==null) return null;
+  return `${p.floorArea} sqm`;
+}
+function fmtTerm(p){
+  if(p.term==null) return null;
+  return `${p.term} ${p.termUnit||'years'}`;
+}
 function openInspector(id){
   const p = props.find(x=>x.id===id); if(!p) return;
   currentId=id;
   document.getElementById('inspTitle').textContent = p.name||'Property';
+  const sub = p.type==='Residential' ? p.resSub : p.comSub;
   const rows=[
     ['Property Name',p.name],['Developer',p.developer],['Property Type',p.type],
+    ['Sub-Type',sub],
     ['Property Region',p.region],['City / Town',p.city],['Neighbourhood',p.area],
     ['Street Name',p.street],['Ghana Post GPS',p.gps],
     ['Longitude',p.lng!=null?p.lng.toFixed(7):null],['Latitude',p.lat!=null?p.lat.toFixed(7):null],
-    ['Bedrooms',p.bed],['Bathrooms',p.bath],['Washrooms',p.wash],
-    ['Total Floor Area',p.floorArea],['Land Size',p.land],
-    ['Transaction Type',p.txType],['Unexpired Term',p.term],['Interest',p.interest],
+  ];
+  if(p.type==='Residential'){
+    rows.push(['Bedrooms',p.bed],['Bathrooms',p.bath],['Washrooms',p.wash],['Total Floors',p.floors]);
+  } else if(p.type==='Commercial'){
+    rows.push(['Washrooms',p.wash],['Total Floors',p.floors]);
+  }
+  rows.push(['Floor Area',fmtFloorArea(p)],['Land Size',fmtLand(p)]);
+  rows.push(
+    ['Transaction Type',p.txType],['Unexpired Term',fmtTerm(p)],['Interest',p.interest],
     ['Title Status',p.titleStatus],['Date of Transaction',p.txDate],
     ['Arms Length Transaction',p.arms],
     ['Amount (GHS)',p.amount!=null?Number(p.amount).toLocaleString():null],
     ['Amount (USD)',p.amountUsd!=null?Number(p.amountUsd).toLocaleString():null],
     ['Brief Property Description',p.desc],['Source of Data',p.source],['Data Type',p.dataType]
-  ];
+  );
   let html='<table class="kv">';
   rows.forEach(([k,v])=>{
     const has = v!=null && String(v).trim()!=='';
@@ -719,13 +944,111 @@ function onStreetPicked(s){
   if(coords && coords[0]!=null){ document.getElementById('eLat').value = coords[0].toFixed(6); document.getElementById('eLng').value = coords[1].toFixed(6); }
 }
 
+/* ---- GPS MASK ---- */
+function formatGps(input){
+  let v = input.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  let out = '';
+  if(v.length >= 1) out += v.slice(0,2);
+  if(v.length >= 3) out += '-' + v.slice(2,5);
+  if(v.length >= 6) out += '-' + v.slice(5,9);
+  input.value = out;
+  const hint = document.getElementById('gpsHint');
+  if(!input.value){ hint.textContent = 'Format: AA-###-####'; hint.className='hint-line'; }
+  else if(/^[A-Z]{2}-\d{3}-\d{4}$/.test(input.value)){ hint.textContent = '✓ Valid format'; hint.className='hint-line ok'; }
+  else { hint.textContent = 'Incomplete — format AA-###-####'; hint.className='hint-line'; }
+}
+
+/* ---- LIVE UNIT HINTS ---- */
+function updateFloorHint(){
+  const v = parseFloat(document.getElementById('eFloorArea').value);
+  const hint = document.getElementById('floorAreaHint');
+  if(isNaN(v) || v<=0){ hint.textContent=''; hint.className='hint-line'; return; }
+  hint.textContent = `${v.toFixed(2)} sqm`;
+  hint.className = 'hint-line ok';
+}
+function updateLandHints(){
+  const r = parseFloat(document.getElementById('rLand').value);
+  const rhint = document.getElementById('rLandHint');
+  if(!isNaN(r) && r>0){ rhint.textContent = `${r} acre = ${(r*ACRE_TO_SQM).toFixed(2)} sqm`; rhint.className='hint-line ok'; }
+  else { rhint.textContent=''; rhint.className='hint-line'; }
+  const c = parseFloat(document.getElementById('cLand').value);
+  const chint = document.getElementById('cLandHint');
+  if(!isNaN(c) && c>0){ chint.textContent = `${c} acre = ${(c*ACRE_TO_SQM).toFixed(2)} sqm`; chint.className='hint-line ok'; }
+  else { chint.textContent=''; chint.className='hint-line'; }
+}
+document.addEventListener('input', e=>{
+  if(e.target.id==='eFloorArea') updateFloorHint();
+  if(e.target.id==='rLand' || e.target.id==='cLand') updateLandHints();
+});
+
+/* ---- WIZARD ---- */
+function showStep(n){
+  currentStep = n;
+  document.querySelectorAll('.wiz-step').forEach(el=>el.classList.remove('active'));
+  if(n===1){ document.getElementById('wizStep1').classList.add('active'); return; }
+  if(n===2){
+    if(currentType==='Residential') document.getElementById('wizStep2Res').classList.add('active');
+    else if(currentType==='Commercial') document.getElementById('wizStep2Com').classList.add('active');
+    return;
+  }
+  if(n===3){
+    if(currentType==='Residential') document.getElementById('wizStep3Res').classList.add('active');
+    else if(currentType==='Commercial') document.getElementById('wizStep3Com').classList.add('active');
+    return;
+  }
+}
+function pickType(t){
+  currentType = t;
+  document.querySelectorAll('input[name=ptype]').forEach(r=>{ if(r.value===t) r.checked = true; });
+  document.getElementById('rcRes').classList.toggle('selected', t==='Residential');
+  document.getElementById('rcCom').classList.toggle('selected', t==='Commercial');
+  document.getElementById('wiz1Next').disabled = false;
+  // Show land wrapper for residential only
+  document.getElementById('resLandWrapper').style.display = (t==='Residential') ? 'flex' : 'none';
+}
+function onSubTypePick(){
+  const res = document.getElementById('eResSub').value;
+  const com = document.getElementById('eComSub').value;
+  if(currentType==='Residential'){
+    document.getElementById('wiz2NextRes').disabled = !res;
+    document.getElementById('resDetailsSub').textContent = res ? `Residential ${res}` : '—';
+    document.getElementById('errResSub').classList.remove('show');
+  } else {
+    document.getElementById('wiz2NextCom').disabled = !com;
+    document.getElementById('comDetailsSub').textContent = com ? `Commercial ${com}` : '—';
+    document.getElementById('errComSub').classList.remove('show');
+  }
+}
+function wizNext(step){
+  if(step===1){
+    if(!currentType){ toast('Please select Residential or Commercial'); return; }
+    showStep(2);
+  } else if(step===2){
+    if(currentType==='Residential' && !document.getElementById('eResSub').value){
+      document.getElementById('errResSub').classList.add('show'); return;
+    }
+    if(currentType==='Commercial' && !document.getElementById('eComSub').value){
+      document.getElementById('errComSub').classList.add('show'); return;
+    }
+    showStep(3);
+  }
+}
+function wizBack(step){
+  if(step===2) showStep(1);
+  else if(step===3) showStep(2);
+}
+
+function onTxTypeChange(){
+  const isSale = document.getElementById('eTxType').value === 'Sale';
+  document.getElementById('amountStar').style.display = isSale ? 'inline' : 'none';
+}
+
 /* ---- EDITOR ---- */
 function openEdit(p, pinLatLng){
   document.getElementById('editTitle').textContent = p ? 'Edit Property' : 'Add Property';
   const f = id => document.getElementById(id);
   f('eName').value=p?.name||'';
   f('eDev').value=p?.developer||'';
-  f('eType').value=p?.type||'Residential';
   f('eRegion').value=p?.region||'';
   f('eCity').value=p?.city||'';
   f('eArea').value=p?.area||'';
@@ -733,14 +1056,21 @@ function openEdit(p, pinLatLng){
   f('eGps').value=p?.gps||'';
   f('eLat').value=(p?.lat ?? pinLatLng?.lat ?? '').toString();
   f('eLng').value=(p?.lng ?? pinLatLng?.lng ?? '').toString();
+  f('eFloorArea').value=p?.floorArea??'';
+  f('eResSub').value=p?.resSub||'';
+  f('eComSub').value=p?.comSub||'';
   f('eBed').value=p?.bed??'';
   f('eBath').value=p?.bath??'';
   f('eWash').value=p?.wash??'';
-  f('eFloorArea').value=p?.floorArea||'';
-  f('eLand').value=p?.land||'';
+  f('eFloors').value=p?.floors??'';
+  f('cWash').value=p?.type==='Commercial'?(p.wash??''):'';
+  f('cFloors').value=p?.type==='Commercial'?(p.floors??''):'';
+  f('cLand').value=p?.type==='Commercial'?(p.land??''):'';
+  f('rLand').value=p?.type==='Residential'?(p.land??''):'';
   f('eTxType').value=p?.txType||'Sale';
   f('eTxDate').value=p?.txDate||'';
-  f('eTerm').value=p?.term||'';
+  f('eTerm').value=p?.term??'';
+  f('eTermUnit').value=p?.termUnit||'years';
   f('eInterest').value=p?.interest||'';
   f('eTitleStatus').value=p?.titleStatus||'';
   f('eArms').value=p?.arms||'';
@@ -753,39 +1083,188 @@ function openEdit(p, pinLatLng){
   document.querySelectorAll('#editor .invalid').forEach(e=>e.classList.remove('invalid'));
   document.getElementById('editor').dataset.editId = p?.id||'';
   document.getElementById('editor').classList.add('open');
+
+  // Initialize wizard
+  currentType = p?.type || '';
+  if(currentType){
+    pickType(currentType);
+    if(currentType==='Residential' && p?.resSub){
+      document.getElementById('wiz2NextRes').disabled = false;
+      document.getElementById('resDetailsSub').textContent = `Residential ${p.resSub}`;
+      showStep(3);
+    } else if(currentType==='Commercial' && p?.comSub){
+      document.getElementById('wiz2NextCom').disabled = false;
+      document.getElementById('comDetailsSub').textContent = `Commercial ${p.comSub}`;
+      showStep(3);
+    } else {
+      showStep(2);
+    }
+  } else {
+    document.getElementById('rcRes').classList.remove('selected');
+    document.getElementById('rcCom').classList.remove('selected');
+    document.getElementById('wiz1Next').disabled = true;
+    document.getElementById('resLandWrapper').style.display = 'none';
+    showStep(1);
+  }
+
+  onTxTypeChange();
+  formatGps(document.getElementById('eGps'));
+  updateFloorHint(); updateLandHints();
+  updateFxBanner();
+  fetchFxRate(false);
   setTimeout(()=>document.getElementById('eName').focus(),100);
 }
 function closeEditor(){ document.getElementById('editor').classList.remove('open'); pendingPin=null; }
+
+function numInRange(el, min, max, label, errs){
+  if(el.value.trim()==='') return null;
+  const v = Number(el.value);
+  if(isNaN(v) || v<min || v>max){
+    el.classList.add('invalid');
+    errs.push(`${label} must be between ${min} and ${max}`);
+    return undefined;
+  }
+  el.classList.remove('invalid');
+  return v;
+}
+function intInRange(el, min, max, label, errs){
+  const v = numInRange(el, min, max, label, errs);
+  if(v===null || v===undefined) return v;
+  if(!Number.isInteger(v)){ el.classList.add('invalid'); errs.push(`${label} must be a whole number`); return undefined; }
+  return v;
+}
+
 function saveEditor(){
   const f = id => document.getElementById(id).value.trim();
-  let ok=true;
-  [['eName','errName'],['eRegion','errRegion'],['eArea','errArea']].forEach(([id,err])=>{
-    const el=document.getElementById(id);
-    if(!el.value.trim()){ el.classList.add('invalid'); document.getElementById(err).classList.add('show'); ok=false; }
-    else { el.classList.remove('invalid'); document.getElementById(err).classList.remove('show'); }
-  });
-  if(!ok){ toast('Please fill required fields'); return; }
-  const lat=parseFloat(f('eLat')), lng=parseFloat(f('eLng'));
-  if(!isNaN(lat) && (lat<-1.5||lat>11.5)){ toast('⚠️ Latitude outside Ghana range'); return; }
-  if(!isNaN(lng) && (lng<-3.5||lng>1.5)){ toast('⚠️ Longitude outside Ghana range'); return; }
+  const errs = [];
+  document.querySelectorAll('#editor .err').forEach(e=>e.classList.remove('show'));
+  document.querySelectorAll('#editor .invalid').forEach(e=>e.classList.remove('invalid'));
+
+  // Required text
+  if(!f('eName') || f('eName').length>120){
+    document.getElementById('eName').classList.add('invalid');
+    document.getElementById('errName').classList.add('show');
+    errs.push('Property Name is required (1–120 chars)');
+  }
+  if(!f('eRegion')){
+    document.getElementById('eRegion').classList.add('invalid');
+    document.getElementById('errRegion').classList.add('show');
+    errs.push('Region is required');
+  }
+  if(!f('eArea')){
+    document.getElementById('eArea').classList.add('invalid');
+    document.getElementById('errArea').classList.add('show');
+    errs.push('Area is required');
+  }
+  if(!currentType){
+    errs.push('Property Type is required (Residential or Commercial)');
+  }
+
+  // Sub-type
+  const resSub = f('eResSub');
+  const comSub = f('eComSub');
+  if(currentType==='Residential' && !resSub){
+    document.getElementById('errResSub').classList.add('show');
+    errs.push('Residential Sub-Type is required');
+  }
+  if(currentType==='Commercial' && !comSub){
+    document.getElementById('errComSub').classList.add('show');
+    errs.push('Commercial Sub-Type is required');
+  }
+
+  // Floor area required for both
+  const floorArea = numInRange(document.getElementById('eFloorArea'), 1, 100000, 'Floor Area', errs);
+  if(floorArea===null){
+    document.getElementById('errFloorArea').classList.add('show');
+    document.getElementById('eFloorArea').classList.add('invalid');
+    errs.push('Floor Area (sqm) is required');
+  }
+
+  // Type-specific numeric ranges
+  let bed=null, bath=null, wash=null, floors=null, land=null;
+  if(currentType==='Residential'){
+    bed = intInRange(document.getElementById('eBed'), 0, 20, 'Bedrooms', errs);
+    bath = intInRange(document.getElementById('eBath'), 0, 20, 'Bathrooms', errs);
+    wash = intInRange(document.getElementById('eWash'), 0, 20, 'Washrooms', errs);
+    floors = intInRange(document.getElementById('eFloors'), 0, 50, 'Total Floors', errs);
+    land = numInRange(document.getElementById('rLand'), 0.01, 10000, 'Land Size', errs);
+    if(land===null){
+      document.getElementById('errRLand').classList.add('show');
+      document.getElementById('rLand').classList.add('invalid');
+      errs.push('Land Size (acre) is required for Residential');
+    }
+  } else if(currentType==='Commercial'){
+    wash = intInRange(document.getElementById('cWash'), 0, 20, 'Washrooms', errs);
+    floors = intInRange(document.getElementById('cFloors'), 0, 50, 'Total Floors', errs);
+    land = numInRange(document.getElementById('cLand'), 0.01, 10000, 'Land Size', errs);
+    if(land===null){
+      document.getElementById('errCLand').classList.add('show');
+      document.getElementById('cLand').classList.add('invalid');
+      errs.push('Land Size (acre) is required for Commercial');
+    }
+  }
+
+  // Coords
+  const latEl = document.getElementById('eLat');
+  const lngEl = document.getElementById('eLng');
+  let lat=null, lng=null;
+  if(latEl.value.trim()!==''){
+    const v = Number(latEl.value);
+    if(isNaN(v)||v<-1.5||v>11.5){ latEl.classList.add('invalid'); document.getElementById('errLat').classList.add('show'); errs.push('Latitude must be between -1.5 and 11.5'); }
+    else lat = v;
+  }
+  if(lngEl.value.trim()!==''){
+    const v = Number(lngEl.value);
+    if(isNaN(v)||v<-3.5||v>1.5){ lngEl.classList.add('invalid'); document.getElementById('errLng').classList.add('show'); errs.push('Longitude must be between -3.5 and 1.5'); }
+    else lng = v;
+  }
+
+  // GPS
+  const gps = f('eGps');
+  if(gps && !/^[A-Z]{2}-\d{3}-\d{4}$/.test(gps)){
+    document.getElementById('eGps').classList.add('invalid');
+    errs.push('Ghana Post GPS format is invalid (AA-###-####)');
+  }
+
+  // Amounts
+  const txType = f('eTxType');
+  const amount = numInRange(document.getElementById('eAmount'), 0, 100000000000, 'Amount (GHS)', errs);
+  if(txType==='Sale' && (amount===null || amount===0)){
+    document.getElementById('eAmount').classList.add('invalid');
+    document.getElementById('errAmount').classList.add('show');
+    errs.push('Amount (GHS) is required for Sale transactions');
+  }
+  const amountUsd = numInRange(document.getElementById('eAmountUsd'), 0, 100000000000, 'Amount (USD)', errs);
+
+  if(errs.length){
+    toast('⚠️ ' + errs[0]);
+    return;
+  }
+
+  const landSqm = land!=null ? +(land * ACRE_TO_SQM).toFixed(2) : null;
   const editId=document.getElementById('editor').dataset.editId;
   const existing=editId?props.find(p=>p.id===editId):null;
   const rec={
     id:editId||('p_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),
-    name:f('eName'),developer:f('eDev'),type:f('eType'),
-    region:f('eRegion'),city:f('eCity'),area:f('eArea'),street:f('eStreet'),gps:f('eGps'),
-    lat:isNaN(lat)?null:lat,lng:isNaN(lng)?null:lng,
-    bed:f('eBed')||null,bath:f('eBath')||null,wash:f('eWash')||null,
-    floorArea:f('eFloorArea'),land:f('eLand'),
-    txType:f('eTxType'),txDate:f('eTxDate'),term:f('eTerm'),
-    interest:f('eInterest'),titleStatus:f('eTitleStatus'),arms:f('eArms'),
-    amount:f('eAmount')||null,amountUsd:f('eAmountUsd')||null,
-    desc:f('eDesc'),source:f('eSource'),dataType:f('eDataType'),
+    name:f('eName'),developer:f('eDev'),type:currentType,
+    resSub: currentType==='Residential' ? resSub : '',
+    comSub: currentType==='Commercial' ? comSub : '',
+    region:f('eRegion'),city:f('eCity'),area:f('eArea'),street:f('eStreet'),gps:gps,
+    lat:lat, lng:lng,
+    bed, bath, wash, floors,
+    floorArea:floorArea,
+    land:land, landSqm:landSqm,
+    txType:txType, txDate:f('eTxDate'),
+    term:intInRange(document.getElementById('eTerm'), 0, 999, 'Unexpired Term', []) ?? null,
+    termUnit:document.getElementById('eTermUnit').value,
+    interest:f('eInterest'), titleStatus:f('eTitleStatus'), arms:f('eArms'),
+    amount:amount, amountUsd:amountUsd,
+    desc:f('eDesc'), source:f('eSource'), dataType:f('eDataType'),
     createdAt:existing?.createdAt||new Date().toISOString(),
     updatedAt:new Date().toISOString()
   };
   if(existing){ props[props.findIndex(p=>p.id===editId)]=rec; } else { props.unshift(rec); }
-  save(); closeEditor(); refresh(); toast('Property Saved Successfully');
+  save(); closeEditor(); refresh(); toast('✓ Property Saved Successfully');
 }
 
 /* ---- EXPORTS ---- */
@@ -794,8 +1273,8 @@ function csvCell(v){ if(v==null) return ''; const s=String(v); if(/[",\n]/.test(
 function exportCSV(){
   const data = getVisible();
   if(!data.length){ toast('No properties to export'); return; }
-  const headers=['Property Name','Developer','Property Type','Region','City','Neighbourhood','Street','Ghana Post GPS','Latitude','Longitude','Bedrooms','Bathrooms','Washrooms','Total Floor Area','Land Size','Transaction Type','Unexpired Term','Interest','Title Status','Date of Transaction','Arms Length','Amount (GHS)','Amount (USD)','Description','Source of Data','Data Type'];
-  const rows = data.map(p=>[p.name,p.developer,p.type,p.region,p.city,p.area,p.street,p.gps,p.lat!=null?p.lat.toFixed(7):'',p.lng!=null?p.lng.toFixed(7):'',p.bed,p.bath,p.wash,p.floorArea,p.land,p.txType,p.term,p.interest,p.titleStatus,p.txDate,p.arms,p.amount,p.amountUsd,p.desc,p.source,p.dataType]);
+  const headers=['Property Name','Developer','Property Type','Sub-Type','Region','City','Neighbourhood','Street','Ghana Post GPS','Latitude','Longitude','Bedrooms','Bathrooms','Washrooms','Total Floors','Floor Area (sqm)','Land Size (acre)','Land Size (sqm)','Transaction Type','Unexpired Term','Term Unit','Interest','Title Status','Date of Transaction','Arms Length','Amount (GHS)','Amount (USD)','Description','Source of Data','Data Type'];
+  const rows = data.map(p=>[p.name,p.developer,p.type,p.type==='Residential'?p.resSub:p.comSub,p.region,p.city,p.area,p.street,p.gps,p.lat!=null?p.lat.toFixed(7):'',p.lng!=null?p.lng.toFixed(7):'',p.bed,p.bath,p.wash,p.floors,p.floorArea,p.land,p.landSqm,p.txType,p.term,p.termUnit,p.interest,p.titleStatus,p.txDate,p.arms,p.amount,p.amountUsd,p.desc,p.source,p.dataType]);
   const csv = '\uFEFF'+[headers,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
   downloadBlob(csv,'ghana-properties.csv','text/csv;charset=utf-8');
   toast('CSV downloaded');
@@ -806,7 +1285,17 @@ function buildKML(){
 <kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Ghana Property Market Data</name><description>Exported ${new Date().toLocaleString()}</description>
 ${data.map(p=>{
     const coords = (p.lat!=null && p.lng!=null) ? `${p.lng},${p.lat},0` : '';
-    const descRows = [['Developer',p.developer],['Type',p.type],['Region',p.region],['City',p.city],['Area',p.area],['Street',p.street],['GPS',p.gps],['Bed',p.bed],['Bath',p.bath],['Wash',p.wash],['Floor Area',p.floorArea],['Land Size',p.land],['Transaction',p.txType],['Term',p.term],['Interest',p.interest],['Title',p.titleStatus],['Date',p.txDate],['Arms Length',p.arms],['Amount GHS',p.amount],['Amount USD',p.amountUsd],['Source',p.source],['Data Type',p.dataType]].filter(([k,v])=>v!=null && String(v).trim()!=='').map(([k,v])=>`<b>${escapeXml(k)}:</b> ${escapeXml(v)}`).join('<br/>');
+    const sub = p.type==='Residential' ? p.resSub : p.comSub;
+    const descRows = [
+      ['Developer',p.developer],['Type',p.type],['Sub-Type',sub],['Region',p.region],['City',p.city],
+      ['Area',p.area],['Street',p.street],['GPS',p.gps],
+      ['Bed',p.bed],['Bath',p.bath],['Wash',p.wash],['Floors',p.floors],
+      ['Floor Area',fmtFloorArea(p)],['Land Size',fmtLand(p)],
+      ['Transaction',p.txType],['Term',fmtTerm(p)],['Interest',p.interest],
+      ['Title',p.titleStatus],['Date',p.txDate],['Arms Length',p.arms],
+      ['Amount GHS',p.amount],['Amount USD',p.amountUsd],
+      ['Source',p.source],['Data Type',p.dataType]
+    ].filter(([k,v])=>v!=null && String(v).trim()!=='').map(([k,v])=>`<b>${escapeXml(k)}:</b> ${escapeXml(v)}`).join('<br/>');
     return `    <Placemark><name>${escapeXml(p.name||'Untitled')}</name><description><![CDATA[${descRows}${p.desc?'<br/><br/>'+escapeXml(p.desc):''}]]></description>${coords?`<Point><coordinates>${coords}</coordinates></Point>`:''}</Placemark>`;
   }).join('\n')}
 </Document></kml>`;
@@ -814,7 +1303,7 @@ ${data.map(p=>{
 function exportKML(){
   if(!getVisible().length){ toast('No properties to export'); return; }
   downloadBlob(buildKML(),'ghana-properties.kml','application/vnd.google-earth.kml+xml');
-  toast('KML downloaded — import to My Maps');
+  toast('KML downloaded');
 }
 async function exportKMZ(){
   if(!getVisible().length){ toast('No properties to export'); return; }
@@ -831,7 +1320,7 @@ async function exportKMZ(){
     }catch(e){ console.warn(e); }
   }
   downloadBlob(kml,'ghana-properties.kml','application/vnd.google-earth.kml+xml');
-  toast('KMZ unsupported — KML downloaded instead');
+  toast('KMZ unsupported — KML downloaded');
 }
 function buildZip(deflated, filenameBytes){
   const crc = crc32(deflated);
@@ -872,7 +1361,16 @@ function exportGeoJSON(){
   if(!data.length){ toast('No properties to export'); return; }
   const fc = { type:'FeatureCollection', features: data.filter(p=>p.lat!=null && p.lng!=null).map(p=>({
     type:'Feature', geometry:{type:'Point',coordinates:[p.lng,p.lat]},
-    properties:{name:p.name,developer:p.developer,type:p.type,region:p.region,city:p.city,area:p.area,street:p.street,gps:p.gps,bed:p.bed,bath:p.bath,wash:p.wash,floorArea:p.floorArea,land:p.land,txType:p.txType,term:p.term,interest:p.interest,titleStatus:p.titleStatus,txDate:p.txDate,arms:p.arms,amount:p.amount,amountUsd:p.amountUsd,desc:p.desc,source:p.source,dataType:p.dataType}
+    properties:{
+      name:p.name,developer:p.developer,type:p.type,
+      resSub:p.resSub,comSub:p.comSub,
+      region:p.region,city:p.city,area:p.area,street:p.street,gps:p.gps,
+      bed:p.bed,bath:p.bath,wash:p.wash,floors:p.floors,
+      floorArea:p.floorArea,land:p.land,landSqm:p.landSqm,
+      txType:p.txType,txDate:p.txDate,term:p.term,termUnit:p.termUnit,
+      interest:p.interest,titleStatus:p.titleStatus,arms:p.arms,
+      amount:p.amount,amountUsd:p.amountUsd,desc:p.desc,source:p.source,dataType:p.dataType
+    }
   }))};
   downloadBlob(JSON.stringify(fc,null,2),'ghana-properties.geojson','application/geo+json');
   toast('GeoJSON downloaded');
@@ -931,12 +1429,13 @@ function downloadBlob(data, filename, mime){
   setTimeout(()=>URL.revokeObjectURL(url), 3000);
 }
 function escapeHtml(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tid); t._tid=setTimeout(()=>t.classList.remove('show'),2800); }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tid); t._tid=setTimeout(()=>t.classList.remove('show'),3200); }
 
 /* BOOT */
 load();
 initMap();
 refresh();
+fetchFxRate(false);
 if(location.hash.startsWith('#map=') || location.hash.startsWith('#data=')){
   try{
     const raw = location.hash.slice(location.hash.indexOf('=')+1);
