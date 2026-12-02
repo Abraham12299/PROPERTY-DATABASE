@@ -13,35 +13,50 @@
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 #app{display:flex;height:100vh}
-#sidebar{width:380px;min-width:300px;max-width:440px;background:#fff;display:flex;flex-direction:column;border-right:1px solid var(--line);box-shadow:2px 0 12px rgba(0,0,0,.06);z-index:20;transition:margin-left .25s}
-#sidebar.collapsed{margin-left:-380px}
+#sidebar{width:360px;min-width:300px;max-width:420px;background:#fff;display:flex;flex-direction:column;border-right:1px solid var(--line);box-shadow:2px 0 12px rgba(0,0,0,.06);z-index:20;transition:margin-left .25s}
+#sidebar.collapsed{margin-left:-360px}
 #mapWrap{flex:1;position:relative}
 #map{position:absolute;inset:0}
 
-/* Sidebar header */
-.sb-head{background:var(--navy);color:#fff;padding:14px 16px}
+/* ============ SIDEBAR HEADER (My Maps style) ============ */
+.sb-head{background:var(--navy);color:#fff;padding:12px 14px;position:relative}
 .sb-head .row1{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sb-head h1{font-size:16px;margin:0;font-weight:700}
-.icon-btn{background:rgba(255,255,255,.12);border:none;color:#fff;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center}
+.sb-head .stats{font-size:11px;color:#c9d6e4;margin-top:3px}
+.icon-btn{background:rgba(255,255,255,.12);border:none;color:#fff;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;position:relative}
 .icon-btn:hover{background:rgba(255,255,255,.22)}
-.stats{font-size:11px;color:#c9d6e4;margin-top:4px}
-.quick{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.quick button{flex:1;min-width:70px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:8px;padding:7px 6px;font-size:11px;cursor:pointer;font-weight:600}
-.quick button:hover{background:rgba(255,255,255,.22)}
+.icon-btn .badge{position:absolute;top:-2px;right:-2px;background:var(--green);color:#fff;border-radius:10px;font-size:9px;padding:1px 5px;font-weight:700}
 
-/* Export/action bar */
-.action-bar{padding:8px 12px;border-bottom:1px solid var(--line);background:#fafbfc;display:flex;flex-wrap:wrap;gap:5px}
-.action-bar button{flex:1;min-width:64px;background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 4px;font-size:11px;cursor:pointer;font-weight:600;color:var(--navy)}
-.action-bar button:hover{background:#eef4fb;border-color:var(--navy2)}
-.action-bar .primary{background:var(--green);color:#fff;border-color:var(--green)}
-.action-bar .primary:hover{filter:brightness(1.1)}
+/* ============ MENU PANEL (dropdown from menu button) ============ */
+.menu-panel{position:absolute;top:56px;right:12px;background:#fff;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:1500;width:280px;overflow:hidden;display:none;color:#111}
+.menu-panel.open{display:block}
+.menu-section{padding:8px 0;border-bottom:1px solid #eef1f4}
+.menu-section:last-child{border-bottom:none}
+.menu-section h4{font-size:10px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:0;padding:6px 14px}
+.menu-item{display:flex;align-items:center;gap:10px;padding:9px 14px;font-size:13px;cursor:pointer;color:#111;background:none;border:none;width:100%;text-align:left;font-family:inherit}
+.menu-item:hover{background:#eef4fb}
+.menu-item .mi-icon{width:20px;text-align:center;font-size:15px;flex-shrink:0}
+.menu-item .mi-label{flex:1}
+.menu-item .mi-hint{font-size:10.5px;color:var(--muted);margin-top:1px;display:block}
+.menu-item.primary{background:var(--green);color:#fff}
+.menu-item.primary:hover{filter:brightness(1.08)}
+.menu-item.primary .mi-hint{color:#d4ecd9}
+.menu-item.danger{color:var(--red)}
 
-/* Search */
+/* ============ FLOATING MAP ACTIONS (FAB stack, My Maps style) ============ */
+.fab-stack{position:absolute;right:14px;bottom:80px;z-index:1000;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.fab{background:#fff;border:none;border-radius:50%;width:44px;height:44px;cursor:pointer;box-shadow:0 2px 12px rgba(0,0,0,.22);font-size:18px;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.fab:hover{transform:scale(1.08);background:#f1f5f9}
+.fab.primary{background:var(--green);color:#fff;width:52px;height:52px;font-size:22px}
+.fab.primary:hover{filter:brightness(1.1);background:var(--green)}
+.fab-label{background:var(--navy);color:#fff;font-size:11px;padding:4px 9px;border-radius:6px;white-space:nowrap;opacity:0;transform:translateX(6px);transition:.15s;pointer-events:none;position:absolute;right:64px;top:50%;margin-top:-11px}
+.fab-wrap{position:relative;display:flex;align-items:center}
+.fab-wrap:hover .fab-label{opacity:1;transform:translateX(0)}
+
+/* ============ SEARCH + LAYERS (unchanged) ============ */
 .sb-search{padding:10px 12px;border-bottom:1px solid var(--line);background:#fafbfc}
-.sb-search input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#fff}
+.sb-search input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px}
 .sb-search input:focus{outline:none;border-color:var(--navy2);box-shadow:0 0 0 3px rgba(18,60,99,.1)}
-
-/* Layers */
 .sb-body{flex:1;overflow-y:auto;padding:6px 0}
 .layer{padding:10px 14px;border-bottom:1px solid #eef1f4}
 .layer-head{display:flex;align-items:center;gap:8px}
@@ -56,20 +71,16 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .legend-item .label{flex:1}
 .legend-item .count{font-size:10.5px;color:var(--muted);background:#eef1f4;padding:1px 7px;border-radius:10px;font-weight:600}
 .legend-item .clear{font-size:10px;color:var(--navy2);font-weight:700;margin-left:4px}
-
 .sb-foot{border-top:1px solid var(--line);padding:8px 14px;font-size:10px;color:var(--muted);background:#fafbfc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px}
 .sb-foot a{color:var(--navy2);text-decoration:none}
 
-/* Map controls */
 #toggleSidebar{position:absolute;top:12px;left:12px;z-index:1000;background:#fff;border:none;border-radius:8px;width:36px;height:36px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:16px}
 #toggleSidebar:hover{background:#f1f5f9}
-#addPinBtn{position:absolute;top:12px;right:12px;z-index:1000;background:var(--green);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#addPinBtn:hover{filter:brightness(1.1)}
 .adding-mode #map{cursor:crosshair}
 .adding-banner{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:24px;font-size:12px;z-index:1000;display:none;box-shadow:0 2px 12px rgba(0,0,0,.3)}
 .adding-mode .adding-banner{display:block}
 
-/* Dialogs */
+/* ============ DIALOGS (unchanged) ============ */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:2000;padding:12px;overflow-y:auto;align-items:flex-start;justify-content:center}
 .overlay.open{display:flex}
 .card{background:#fff;width:100%;max-width:620px;border-radius:14px;box-shadow:0 12px 48px rgba(0,0,0,.35);margin:auto;display:flex;flex-direction:column;max-height:92vh}
@@ -86,8 +97,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .kv td.k{color:var(--muted);font-weight:600;width:44%;white-space:nowrap}
 .kv td.v{color:#111;word-break:break-word}
 .kv .no-val{color:var(--muted);font-style:italic}
-.thumb-row{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
-.thumb-row img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .loc-bar{margin-top:14px;padding:10px 12px;background:#eef4fb;border:1px solid #cfe0f2;border-radius:10px;font-size:11.5px;color:#0b2a4a}
 .loc-bar .coords{font-family:ui-monospace,Menlo,monospace;font-size:11px}
 .loc-bar a{color:var(--blue);font-weight:700;text-decoration:none;margin-left:6px}
@@ -96,45 +105,32 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .b-green{background:var(--green);color:#fff}
 .b-navy{background:var(--navy);color:#fff}
 .b-grey{background:#e5e7eb;color:#111}
-
-/* Form */
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form-grid .full{grid-column:1/-1}
 .field{display:flex;flex-direction:column;gap:3px;position:relative}
 .field label{font-size:11.5px;font-weight:700;color:#333}
 .field input,.field select,.field textarea{padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-size:13px;background:#fff}
 .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--navy2);box-shadow:0 0 0 3px rgba(18,60,99,.1)}
-.field input.invalid,.field select.invalid{border-color:var(--red);background:#fff5f5}
+.field input.invalid{border-color:var(--red);background:#fff5f5}
 .field .err{color:var(--red);font-size:10.5px;display:none}
 .field .err.show{display:block}
 .section-title{grid-column:1/-1;font-size:12px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.6px;margin-top:6px;padding-top:8px;border-top:1px solid #eef1f4}
-.hint{font-weight:400;color:var(--muted);font-size:10.5px}
-
-/* Autocomplete */
 .sugg{position:absolute;top:100%;left:0;right:0;background:#fff;border:1px solid var(--line);border-top:none;border-radius:0 0 8px 8px;max-height:180px;overflow-y:auto;z-index:100;display:none;box-shadow:0 4px 12px rgba(0,0,0,.08)}
 .sugg.show{display:block}
 .sugg div{padding:8px 10px;font-size:12.5px;cursor:pointer}
-.sugg div:hover,.sugg div.active{background:#e8f0fe}
+.sugg div:hover{background:#e8f0fe}
 .sugg .add-new{color:var(--navy);font-weight:700;border-top:1px dashed #d0d7e0}
-
-/* Toast */
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;z-index:3000;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center}
 .toast.show{opacity:1}
-
-/* Print */
-@media print{
-  #sidebar,#toggleSidebar,#addPinBtn,.adding-banner,.toast,.overlay{display:none!important}
-  #mapWrap{position:static;height:100vh}
-  #map{height:100vh!important}
-}
-
+@media print{ #sidebar,#toggleSidebar,.fab-stack,.adding-banner,.toast,.overlay,.menu-panel{display:none!important} #mapWrap{position:static;height:100vh} #map{height:100vh!important} }
 @media(max-width:640px){
   #app{flex-direction:column}
   #sidebar{width:100%;max-width:none;height:50vh;order:2;border-right:none;border-top:1px solid var(--line);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
   #sidebar.collapsed{margin-left:0;height:0;min-height:0;overflow:hidden;border-top:none}
   #mapWrap{order:1;height:50vh}
   .form-grid{grid-template-columns:1fr}
-  .kv td.k{width:40%;white-space:normal}
+  .menu-panel{right:8px;width:calc(100vw - 20px);max-width:300px}
+  .fab-stack{bottom:60px;right:10px}
 }
 </style>
 </head>
@@ -144,29 +140,48 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
   <aside id="sidebar">
     <div class="sb-head">
       <div class="row1">
-        <h1>📊 Market Data</h1>
+        <div style="flex:1;min-width:0">
+          <h1>📊 Market Data</h1>
+          <div class="stats" id="stats">0 properties</div>
+        </div>
+        <button class="icon-btn" onclick="toggleMenu(event)" title="Menu" id="menuBtn">⋮</button>
         <button class="icon-btn" onclick="document.getElementById('sidebar').classList.toggle('collapsed')" title="Collapse">◀</button>
-      </div>
-      <div class="stats" id="stats">0 properties</div>
-      <div class="quick">
-        <button onclick="openEdit(null)">➕ New</button>
-        <button onclick="copyMap()">📋 Copy Map</button>
-        <button onclick="embedMap()">🔗 Embed</button>
       </div>
     </div>
 
-    <!-- Export / Actions -->
-    <div class="action-bar">
-      <button class="primary" onclick="exportKML()" title="Export KML — import directly into Google My Maps">⬇ KML</button>
-      <button onclick="exportKMZ()" title="Export KMZ (zipped KML)">⬇ KMZ</button>
-      <button onclick="exportCSV()" title="Export CSV — opens cleanly in Excel and imports to My Maps">⬇ Excel/CSV</button>
-      <button onclick="exportGeoJSON()" title="Export GeoJSON">⬇ GeoJSON</button>
-      <button onclick="openMyMapsImport()" title="Open Google My Maps to import your KML">🗺 My Maps</button>
-      <button onclick="printMap()" title="Print current map">🖨 Print</button>
+    <!-- MENU PANEL -->
+    <div class="menu-panel" id="menuPanel">
+      <div class="menu-section">
+        <h4>Map</h4>
+        <button class="menu-item" onclick="closeMenu();openEdit(null)"><span class="mi-icon">➕</span><span class="mi-label">Add Property<span class="mi-hint">Create a new pin</span></span></button>
+        <button class="menu-item" onclick="closeMenu();copyMap()"><span class="mi-icon">📋</span><span class="mi-label">Copy Map<span class="mi-hint">Shareable link with data</span></span></button>
+        <button class="menu-item" onclick="closeMenu();embedMap()"><span class="mi-icon">🔗</span><span class="mi-label">Embed on Website<span class="mi-hint">Copy iframe snippet</span></span></button>
+        <button class="menu-item" onclick="closeMenu();printMap()"><span class="mi-icon">🖨</span><span class="mi-label">Print Map<span class="mi-hint">Save as PDF or paper</span></span></button>
+      </div>
+
+      <div class="menu-section">
+        <h4>Export</h4>
+        <button class="menu-item primary" onclick="closeMenu();exportKML()"><span class="mi-icon">⬇</span><span class="mi-label">Export KML<span class="mi-hint">Google My Maps–ready</span></span></button>
+        <button class="menu-item" onclick="closeMenu();exportCSV()"><span class="mi-icon">📊</span><span class="mi-label">Export Excel / CSV<span class="mi-hint">Opens in Excel & My Maps</span></span></button>
+        <button class="menu-item" onclick="closeMenu();exportKMZ()"><span class="mi-icon">📦</span><span class="mi-label">Export KMZ<span class="mi-hint">Zipped KML</span></span></button>
+        <button class="menu-item" onclick="closeMenu();exportGeoJSON()"><span class="mi-icon">🌐</span><span class="mi-label">Export GeoJSON<span class="mi-hint">For GIS tools</span></span></button>
+      </div>
+
+      <div class="menu-section">
+        <h4>Google My Maps</h4>
+        <button class="menu-item" onclick="closeMenu();openMyMapsImport()"><span class="mi-icon">🗺</span><span class="mi-label">Import to My Maps<span class="mi-hint">Open My Maps to upload</span></span></button>
+      </div>
+
+      <div class="menu-section">
+        <h4>Data</h4>
+        <button class="menu-item" onclick="closeMenu();exportJSON()"><span class="mi-icon">💾</span><span class="mi-label">Backup (JSON)<span class="mi-hint">Full database snapshot</span></span></button>
+        <button class="menu-item" onclick="closeMenu();importJSON()"><span class="mi-icon">📥</span><span class="mi-label">Restore (JSON)<span class="mi-hint">Load a backup file</span></span></button>
+        <button class="menu-item danger" onclick="closeMenu();clearAll()"><span class="mi-icon">🗑</span><span class="mi-label">Clear All Data<span class="mi-hint">Cannot be undone</span></span></button>
+      </div>
     </div>
 
     <div class="sb-search">
-      <input type="text" id="searchBox" placeholder="Search property, developer, area, street…" oninput="refresh()">
+      <input type="text" id="searchBox" placeholder="Search property, developer, area…" oninput="refresh()">
     </div>
 
     <div class="sb-body">
@@ -201,8 +216,27 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
   <div id="mapWrap">
     <div id="map"></div>
     <button id="toggleSidebar" onclick="document.getElementById('sidebar').classList.toggle('collapsed')" title="Toggle sidebar">☰</button>
-    <button id="addPinBtn" onclick="toggleAddPin()">📍 Add Property</button>
     <div class="adding-banner">Click on the map to place the property pin</div>
+
+    <!-- FLOATING ACTION BUTTONS (My Maps style) -->
+    <div class="fab-stack">
+      <div class="fab-wrap">
+        <span class="fab-label">Add Property</span>
+        <button class="fab primary" onclick="toggleAddPin()" title="Add Property">➕</button>
+      </div>
+      <div class="fab-wrap">
+        <span class="fab-label">My Location</span>
+        <button class="fab" onclick="useMyLocation()" title="Center on my location">📍</button>
+      </div>
+      <div class="fab-wrap">
+        <span class="fab-label">Fit All Pins</span>
+        <button class="fab" onclick="fitAll()" title="Fit all properties">🎯</button>
+      </div>
+      <div class="fab-wrap">
+        <span class="fab-label">Toggle Menu</span>
+        <button class="fab" onclick="toggleMenu(event)" title="Menu">⋮</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -305,14 +339,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
    CONFIG
    ============================================================ */
 const LS_KEY = 'gh_market_v1';
+const LS_LOCS = 'gh_locs_v1';
 const REGIONS = ["Greater Accra","Ashanti","Western","Central","Eastern","Volta","Northern","Upper East","Upper West","Bono","Bono East","Ahafo","Western North","Oti","Savannah","North East"];
 const TX_COLORS = { Sale:'#0f9d8f', Rental:'#1a4d8f' };
 const REGION_PALETTE = ['#e8710a','#7b1fa2','#0288d1','#388e3c','#c2185b','#f9a825','#5d4037','#455a64','#00796b','#8e24aa','#d32f2f','#1976d2','#689f38','#f57c00','#303f9f','#afb42b'];
 
-/* ============================================================
-   GHANA LOCATION HIERARCHY (for autocomplete)
-   Region → Cities → Areas → Streets with [lat,lng]
-   ============================================================ */
 const GH_LOCS = {
   "Greater Accra": {
     "Accra": {
@@ -328,17 +359,13 @@ const GH_LOCS = {
       "Achimota":{"Mile 7 Road":[5.620,-0.230]},
       "Legon":{"University Avenue":[5.650,-0.187]},
       "Adabraka":{"Ring Road":[5.560,-0.205]},
-      "Labadi":{"Labadi Beach Road":[5.560,-0.155]},
       "Teshie":{"Teshie Road":[5.580,-0.100]},
       "Nungua":{"Nungua Road":[5.595,-0.085]},
-      "Dzorwulu":{"Dzorwulu Road":[5.605,-0.190]},
       "Haatso":{"Haatso Road":[5.650,-0.215]},
-      "Dome":{"Dome Road":[5.665,-0.235]},
-      "Pokuase":{"Pokuase Highway":[5.700,-0.245]}
+      "Dome":{"Dome Road":[5.665,-0.235]}
     },
     "Achimota":{"Achimota Central":{"Mile 7 Road":[5.620,-0.230]}},
     "Amasaman":{"Amasaman Central":{"Amasaman Main Road":[5.700,-0.300]}},
-    "Ablekuma":{"Ablekuma Central":{"Ablekuma Road":[5.590,-0.250]}},
     "Kasoa":{"Kasoa Central":{"Kasoa Main Road":[5.535,-0.420]}},
     "Tema":{"Tema Central":{"Tema Harbour Road":[5.666,-0.016]}}
   },
@@ -351,29 +378,25 @@ const GH_LOCS = {
       "Santasi":{"Santasi Road":[6.660,-1.640]},
       "Kwadaso":{"Kwadaso Road":[6.690,-1.660]},
       "Tafo":{"Tafo Road":[6.720,-1.610]},
-      "Suame":{"Suame Road":[6.710,-1.640]},
-      "Bantama":{"Bantama Road":[6.690,-1.640]},
-      "Ahodwo":{"Ahodwo Road":[6.660,-1.610]}
+      "Suame":{"Suame Road":[6.710,-1.640]}
     },
     "Kumawu":{"Kumawu Central":{"Kumawu Road":[6.950,-1.450]}},
     "Obuasi":{"Obuasi Central":{"Obuasi Main Road":[6.200,-1.680]}}
   },
   "Western": {
     "Takoradi":{"Market Circle":{"Market Circle Road":[4.895,-1.760]},"Anaji":{"Anaji Road":[4.920,-1.780]}},
-    "Sekondi":{"Sekondi Central":{"Sekondi Road":[4.930,-1.700]}},
-    "Tarkwa":{"Tarkwa Central":{"Tarkwa Main Road":[5.300,-1.990]}}
+    "Sekondi":{"Sekondi Central":{"Sekondi Road":[4.930,-1.700]}}
   },
   "Central": {
-    "Cape Coast":{"Cape Coast Central":{"Castle Road":[5.105,-1.245]},"Abura":{"Abura Road":[5.110,-1.250]}},
+    "Cape Coast":{"Cape Coast Central":{"Castle Road":[5.105,-1.245]}},
     "Winneba":{"Winneba Central":{"Winneba Road":[5.350,-0.630]}}
   },
   "Eastern": {
     "Koforidua":{"Koforidua Central":{"Koforidua Road":[6.095,-0.260]}},
-    "Nsawam":{"Nsawam Central":{"Nsawam Road":[5.800,-0.350]}},
-    "Akosombo":{"Akosombo Central":{"Akosombo Road":[6.290,-0.050]}}
+    "Nsawam":{"Nsawam Central":{"Nsawam Road":[5.800,-0.350]}}
   },
-  "Volta": {"Ho":{"Ho Central":{"Ho Road":[6.600,0.470]}},"Aflao":{"Aflao Central":{"Aflao Road":[6.120,1.190]}}},
-  "Northern": {"Tamale":{"Tamale Central":{"Tamale Road":[9.400,-0.840]},"Lamashegu":{"Lamashegu Road":[9.390,-0.820]}},"Yendi":{"Yendi Central":{"Yendi Road":[9.450,-0.010]}}},
+  "Volta": {"Ho":{"Ho Central":{"Ho Road":[6.600,0.470]}}},
+  "Northern": {"Tamale":{"Tamale Central":{"Tamale Road":[9.400,-0.840]}}},
   "Upper East": {"Bolgatanga":{"Bolgatanga Central":{"Bolgatanga Road":[10.790,-0.850]}}},
   "Upper West": {"Wa":{"Wa Central":{"Wa Road":[10.060,-2.500]}}},
   "Bono": {"Sunyani":{"Sunyani Central":{"Sunyani Road":[7.340,-2.330]}}},
@@ -384,33 +407,6 @@ const GH_LOCS = {
   "Savannah": {"Damongo":{"Damongo Central":{"Damongo Road":[9.080,-1.820]}}},
   "North East": {"Nalerigu":{"Nalerigu Central":{"Nalerigu Road":[10.530,-0.370]}}}
 };
-
-/* user-added locations persist here */
-const LS_LOCS = 'gh_locs_v1';
-function getLocs(){
-  try{ const s = localStorage.getItem(LS_LOCS); if(s) return mergeLocs(JSON.parse(s)); }catch(e){}
-  localStorage.setItem(LS_LOCS, JSON.stringify({}));
-  return JSON.parse(JSON.stringify(GH_LOCS));
-}
-function mergeLocs(user){
-  const base = JSON.parse(JSON.stringify(GH_LOCS));
-  for(const r in user){
-    base[r] = base[r]||{};
-    for(const c in user[r]){
-      base[r][c] = base[r][c]||{};
-      for(const a in user[r][c]){
-        base[r][c][a] = Object.assign({}, base[r][c][a]||{}, user[r][c][a]);
-      }
-    }
-  }
-  return base;
-}
-function addUserLoc(region, city, area, street, lat, lng){
-  const u = JSON.parse(localStorage.getItem(LS_LOCS)||'{}');
-  u[region]=u[region]||{}; u[region][city]=u[region][city]||{}; u[region][city][area]=u[region][city][area]||{};
-  if(street) u[region][city][area][street]=[lat??null,lng??null];
-  localStorage.setItem(LS_LOCS, JSON.stringify(u));
-}
 
 /* ============================================================
    STATE
@@ -423,7 +419,7 @@ let currentId = null;
 let pendingPin = null;
 
 /* ============================================================
-   STORAGE / SEED
+   STORAGE
    ============================================================ */
 function load(){
   try{ props = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }catch(e){ props = []; }
@@ -439,6 +435,19 @@ function seed(){
   ];
   save();
 }
+
+/* ============================================================
+   MENU
+   ============================================================ */
+function toggleMenu(e){
+  if(e) e.stopPropagation();
+  document.getElementById('menuPanel').classList.toggle('open');
+}
+function closeMenu(){ document.getElementById('menuPanel').classList.remove('open'); }
+document.addEventListener('click', e=>{
+  if(!e.target.closest('.menu-panel') && !e.target.closest('#menuBtn') && !e.target.closest('.fab[title="Menu"]')) closeMenu();
+  if(!e.target.closest('.field')) document.querySelectorAll('.sugg').forEach(s=>s.classList.remove('show'));
+});
 
 /* ============================================================
    MAP
@@ -471,9 +480,21 @@ function pinIcon(color){
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="26" height="34" viewBox="0 0 26 34"><path d="M13 0C5.8 0 0 5.8 0 13c0 9.8 13 21 13 21s13-11.2 13-21C26 5.8 20.2 0 13 0z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="13" cy="13" r="4.5" fill="#fff"/></svg>`;
   return L.divIcon({html:svg,className:'custom-pin',iconSize:[26,34],iconAnchor:[13,34],popupAnchor:[0,-34]});
 }
+function fitAll(){
+  const pts = props.filter(p=>p.lat!=null && p.lng!=null).map(p=>[p.lat,p.lng]);
+  if(!pts.length) return toast('No mapped properties');
+  map.fitBounds(L.latLngBounds(pts).pad(0.2));
+}
+function useMyLocation(){
+  if(!navigator.geolocation) return toast('GPS not supported');
+  navigator.geolocation.getCurrentPosition(pos=>{
+    map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+    toast('Centered on your location');
+  }, ()=>toast('Could not get location'));
+}
 
 /* ============================================================
-   FILTERS + RENDER
+   FILTERS
    ============================================================ */
 function getVisible(){
   const q = document.getElementById('searchBox').value.toLowerCase().trim();
@@ -510,7 +531,6 @@ function renderLegends(){
       <span class="label">${tx}</span><span class="count">${txCounts[tx]}</span>
       ${filters.tx===tx?'<span class="clear">clear</span>':''}</div>`;
   }).join('');
-
   const rc={}; props.forEach(p=>{ if(p.region) rc[p.region]=(rc[p.region]||0)+1; });
   const items = REGIONS.filter(r=>rc[r]).map(r=>{
     const color = REGION_PALETTE[REGIONS.indexOf(r)%REGION_PALETTE.length];
@@ -560,11 +580,7 @@ function openInspector(id){
   });
   html+='</table>';
   if(p.lat!=null && p.lng!=null){
-    html+=`<div class="loc-bar">
-      <div>📍 near ${escapeHtml(p.area||'unknown')}, ${escapeHtml(p.region||'')}</div>
-      <div class="coords">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}
-        <a href="https://www.google.com/maps?q=${p.lat},${p.lng}" target="_blank">Open in Google Maps ↗</a>
-      </div></div>`;
+    html+=`<div class="loc-bar"><div>📍 near ${escapeHtml(p.area||'unknown')}, ${escapeHtml(p.region||'')}</div><div class="coords">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)} <a href="https://www.google.com/maps?q=${p.lat},${p.lng}" target="_blank">Open in Google Maps ↗</a></div></div>`;
   }
   document.getElementById('inspBody').innerHTML = html;
   document.getElementById('inspector').classList.add('open');
@@ -578,30 +594,30 @@ function deleteCurrent(){
 }
 
 /* ============================================================
-   AUTOCOMPLETE HELPERS
+   AUTOCOMPLETE
    ============================================================ */
 const PREFIX_LOOKUP = {
-  'acc':['Accra','Achimota'],
-  'kum':['Kumasi','Kumawu'],
-  'leg':['Legon','East Legon','West Legon'],
-  'kan':['Kanda'],
-  'osu':['Osu'],
-  'mad':['Madina'],
-  'spin':['Spintex'],
-  'tem':['Tema','Tema Community 25'],
-  'ash':['Ashanti','Ashalaja','Asokwa'],
-  'tak':['Takoradi','Tarkwa'],
-  'cap':['Cape Coast'],
-  'kof':['Koforidua']
+  'acc':['Accra','Achimota'],'kum':['Kumasi','Kumawu'],'leg':['Legon','East Legon','West Legon'],
+  'kan':['Kanda'],'osu':['Osu'],'mad':['Madina'],'spin':['Spintex'],'tem':['Tema'],
+  'ash':['Ashanti','Ashalaja','Asokwa'],'tak':['Takoradi','Tarkwa'],'cap':['Cape Coast'],'kof':['Koforidua']
 };
-
-function clearSugg(){
-  document.querySelectorAll('.sugg').forEach(s=>s.classList.remove('show'));
+function getLocs(){
+  try{ const s = localStorage.getItem(LS_LOCS); if(s) return mergeLocs(JSON.parse(s)); }catch(e){}
+  localStorage.setItem(LS_LOCS, JSON.stringify({}));
+  return JSON.parse(JSON.stringify(GH_LOCS));
 }
-document.addEventListener('click', e=>{
-  if(!e.target.closest('.field')) clearSugg();
-});
-
+function mergeLocs(user){
+  const base = JSON.parse(JSON.stringify(GH_LOCS));
+  for(const r in user){ base[r]=base[r]||{}; for(const c in user[r]){ base[r][c]=base[r][c]||{}; for(const a in user[r][c]){ base[r][c][a]=Object.assign({},base[r][c][a]||{},user[r][c][a]); } } }
+  return base;
+}
+function addUserLoc(region, city, area, street, lat, lng){
+  const u = JSON.parse(localStorage.getItem(LS_LOCS)||'{}');
+  u[region]=u[region]||{}; u[region][city]=u[region][city]||{}; u[region][city][area]=u[region][city][area]||{};
+  if(street) u[region][city][area][street]=[lat??null,lng??null];
+  localStorage.setItem(LS_LOCS, JSON.stringify(u));
+}
+function clearSugg(){ document.querySelectorAll('.sugg').forEach(s=>s.classList.remove('show')); }
 function showSugg(boxId, items, onPick, addLabel){
   const box = document.getElementById(boxId);
   box.innerHTML='';
@@ -613,23 +629,16 @@ function showSugg(boxId, items, onPick, addLabel){
   });
   if(addLabel){
     const d=document.createElement('div'); d.className='add-new'; d.textContent=addLabel;
-    d.onclick=()=>{
-      const v=prompt('Enter new name:');
-      if(v&&v.trim()){ onPick(v.trim(),true); box.classList.remove('show'); }
-    };
+    d.onclick=()=>{ const v=prompt('Enter new name:'); if(v&&v.trim()){ onPick(v.trim(),true); box.classList.remove('show'); } };
     box.appendChild(d);
   }
   box.classList.add('show');
 }
-
-/* fuzzy: match by prefix list first, then substring */
 function fuzzyMatch(list, q){
   if(!q) return list.slice(0,15);
   const ql = q.toLowerCase();
   const prefixHits = new Set();
-  for(const k in PREFIX_LOOKUP){
-    if(k.startsWith(ql)) PREFIX_LOOKUP[k].forEach(v=>prefixHits.add(v));
-  }
+  for(const k in PREFIX_LOOKUP){ if(k.startsWith(ql)) PREFIX_LOOKUP[k].forEach(v=>prefixHits.add(v)); }
   const scored = list.map(item=>{
     const il = item.toLowerCase();
     let score = 0;
@@ -641,35 +650,21 @@ function fuzzyMatch(list, q){
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
   return scored.map(x=>x.item);
 }
-
-/* REGION */
 function suggestRegion(input){
   const q = input.value.trim();
-  const items = fuzzyMatch(REGIONS, q);
-  showSugg('suggRegion', items, v=>{
-    input.value = v;
-    onRegionPicked(v);
-  });
+  showSugg('suggRegion', fuzzyMatch(REGIONS, q), v=>{ input.value=v; onRegionPicked(v); });
 }
 function onRegionPicked(r){
-  // lock region by clearing downstream fields only if changed
   const cur = document.getElementById('eRegion').value;
-  if(cur !== r){
-    document.getElementById('eCity').value='';
-    document.getElementById('eArea').value='';
-    document.getElementById('eStreet').value='';
-  }
+  if(cur !== r){ document.getElementById('eCity').value=''; document.getElementById('eArea').value=''; document.getElementById('eStreet').value=''; }
 }
-
-/* CITY */
 function suggestCity(input){
   const q = input.value.trim();
   const region = document.getElementById('eRegion').value.trim();
   let cities = [];
   if(region && GH_LOCS[region]) cities = Object.keys(GH_LOCS[region]);
   else cities = Object.values(GH_LOCS).flatMap(r=>Object.keys(r));
-  const items = fuzzyMatch([...new Set(cities)], q);
-  showSugg('suggCity', items, (v,isNew)=>{
+  showSugg('suggCity', fuzzyMatch([...new Set(cities)], q), (v,isNew)=>{
     input.value = v;
     if(isNew && region){ addUserLoc(region, v, '_new_', '', null, null); }
     onCityPicked(v);
@@ -677,13 +672,8 @@ function suggestCity(input){
 }
 function onCityPicked(c){
   const cur=document.getElementById('eCity').value;
-  if(cur!==c){
-    document.getElementById('eArea').value='';
-    document.getElementById('eStreet').value='';
-  }
+  if(cur!==c){ document.getElementById('eArea').value=''; document.getElementById('eStreet').value=''; }
 }
-
-/* AREA */
 function suggestArea(input){
   const q = input.value.trim();
   const region = document.getElementById('eRegion').value.trim();
@@ -691,8 +681,7 @@ function suggestArea(input){
   let areas = [];
   if(region && city && GH_LOCS[region]?.[city]) areas = Object.keys(GH_LOCS[region][city]);
   else if(region && GH_LOCS[region]) areas = Object.values(GH_LOCS[region]).flatMap(c=>Object.keys(c));
-  const items = fuzzyMatch(areas, q);
-  showSugg('suggArea', items, (v,isNew)=>{
+  showSugg('suggArea', fuzzyMatch(areas, q), (v,isNew)=>{
     input.value = v;
     if(isNew && region && city){ addUserLoc(region, city, v, '', null, null); }
     onAreaPicked(v);
@@ -703,18 +692,11 @@ function onAreaPicked(a){
   const city = document.getElementById('eCity').value.trim();
   const cur = document.getElementById('eArea').value;
   if(cur!==a) document.getElementById('eStreet').value='';
-  // auto-place pin from first street coords if available
   if(region && city && GH_LOCS[region]?.[city]?.[a]){
-    const streets = GH_LOCS[region][city][a];
-    const first = Object.values(streets).find(v=>v&&v[0]!=null);
-    if(first){
-      document.getElementById('eLat').value = first[0].toFixed(6);
-      document.getElementById('eLng').value = first[1].toFixed(6);
-    }
+    const first = Object.values(GH_LOCS[region][city][a]).find(v=>v&&v[0]!=null);
+    if(first){ document.getElementById('eLat').value = first[0].toFixed(6); document.getElementById('eLng').value = first[1].toFixed(6); }
   }
 }
-
-/* STREET */
 function suggestStreet(input){
   const q = input.value.trim();
   const region = document.getElementById('eRegion').value.trim();
@@ -722,8 +704,7 @@ function suggestStreet(input){
   const area = document.getElementById('eArea').value.trim();
   let streets = [];
   if(region && city && area && GH_LOCS[region]?.[city]?.[area]) streets = Object.keys(GH_LOCS[region][city][area]).filter(s=>s!=='_new_');
-  const items = fuzzyMatch(streets, q);
-  showSugg('suggStreet', items, (v,isNew)=>{
+  showSugg('suggStreet', fuzzyMatch(streets, q), (v,isNew)=>{
     input.value = v;
     if(isNew && region && city && area){ addUserLoc(region, city, area, v, null, null); }
     onStreetPicked(v);
@@ -734,10 +715,7 @@ function onStreetPicked(s){
   const city = document.getElementById('eCity').value.trim();
   const area = document.getElementById('eArea').value.trim();
   const coords = GH_LOCS[region]?.[city]?.[area]?.[s];
-  if(coords && coords[0]!=null){
-    document.getElementById('eLat').value = coords[0].toFixed(6);
-    document.getElementById('eLng').value = coords[1].toFixed(6);
-  }
+  if(coords && coords[0]!=null){ document.getElementById('eLat').value = coords[0].toFixed(6); document.getElementById('eLng').value = coords[1].toFixed(6); }
 }
 
 /* ============================================================
@@ -779,7 +757,6 @@ function openEdit(p, pinLatLng){
   setTimeout(()=>document.getElementById('eName').focus(),100);
 }
 function closeEditor(){ document.getElementById('editor').classList.remove('open'); pendingPin=null; }
-
 function saveEditor(){
   const f = id => document.getElementById(id).value.trim();
   let ok=true;
@@ -789,11 +766,9 @@ function saveEditor(){
     else { el.classList.remove('invalid'); document.getElementById(err).classList.remove('show'); }
   });
   if(!ok){ toast('Please fill required fields'); return; }
-
   const lat=parseFloat(f('eLat')), lng=parseFloat(f('eLng'));
   if(!isNaN(lat) && (lat<-1.5||lat>11.5)){ toast('⚠️ Latitude outside Ghana range'); return; }
   if(!isNaN(lng) && (lng<-3.5||lng>1.5)){ toast('⚠️ Longitude outside Ghana range'); return; }
-
   const editId=document.getElementById('editor').dataset.editId;
   const existing=editId?props.find(p=>p.id===editId):null;
   const rec={
@@ -810,275 +785,172 @@ function saveEditor(){
     createdAt:existing?.createdAt||new Date().toISOString(),
     updatedAt:new Date().toISOString()
   };
-  if(existing){ props[props.findIndex(p=>p.id===editId)]=rec; }
-  else { props.unshift(rec); }
+  if(existing){ props[props.findIndex(p=>p.id===editId)]=rec; } else { props.unshift(rec); }
   save(); closeEditor(); refresh(); toast('Property Saved Successfully');
 }
 
 /* ============================================================
-   EXPORT / IMPORT
+   EXPORTS
    ============================================================ */
-function escapeXml(s){
-  return String(s??'').replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
-}
-function csvCell(v){
-  if(v==null) return '';
-  const s = String(v);
-  if(/[",\n]/.test(s)) return '"'+s.replace(/"/g,'""')+'"';
-  return s;
-}
+function escapeXml(s){ return String(s??'').replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c])); }
+function csvCell(v){ if(v==null) return ''; const s=String(v); if(/[",\n]/.test(s)) return '"'+s.replace(/"/g,'""')+'"'; return s; }
 
-/* CSV — Excel-friendly + My Maps-compatible (uses Latitude/Longitude columns) */
 function exportCSV(){
   const data = getVisible();
   if(!data.length){ toast('No properties to export'); return; }
-  const headers = ['Property Name','Developer','Property Type','Region','City','Neighbourhood','Street','Ghana Post GPS','Latitude','Longitude','Bedrooms','Bathrooms','Washrooms','Total Floor Area','Land Size','Transaction Type','Unexpired Term','Interest','Title Status','Date of Transaction','Arms Length','Amount (GHS)','Amount (USD)','Description','Source of Data','Data Type'];
-  const rows = data.map(p=>[
-    p.name,p.developer,p.type,p.region,p.city,p.area,p.street,p.gps,
-    p.lat!=null?p.lat.toFixed(7):'',p.lng!=null?p.lng.toFixed(7):'',
-    p.bed,p.bath,p.wash,p.floorArea,p.land,
-    p.txType,p.term,p.interest,p.titleStatus,p.txDate,p.arms,
-    p.amount,p.amountUsd,p.desc,p.source,p.dataType
-  ]);
+  const headers=['Property Name','Developer','Property Type','Region','City','Neighbourhood','Street','Ghana Post GPS','Latitude','Longitude','Bedrooms','Bathrooms','Washrooms','Total Floor Area','Land Size','Transaction Type','Unexpired Term','Interest','Title Status','Date of Transaction','Arms Length','Amount (GHS)','Amount (USD)','Description','Source of Data','Data Type'];
+  const rows = data.map(p=>[p.name,p.developer,p.type,p.region,p.city,p.area,p.street,p.gps,p.lat!=null?p.lat.toFixed(7):'',p.lng!=null?p.lng.toFixed(7):'',p.bed,p.bath,p.wash,p.floorArea,p.land,p.txType,p.term,p.interest,p.titleStatus,p.txDate,p.arms,p.amount,p.amountUsd,p.desc,p.source,p.dataType]);
   const csv = '\uFEFF'+[headers,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
-  downloadBlob(csv, 'ghana-properties.csv', 'text/csv;charset=utf-8');
-  toast('CSV downloaded — opens in Excel & imports to My Maps');
+  downloadBlob(csv,'ghana-properties.csv','text/csv;charset=utf-8');
+  toast('CSV downloaded');
 }
-
-/* KML — My Maps imports this directly */
-function exportKML(){
+function buildKML(){
   const data = getVisible();
-  if(!data.length){ toast('No properties to export'); return; }
-  const placemarks = data.map(p=>{
-    const coords = (p.lat!=null && p.lng!=null) ? `${p.lng},${p.lat},0` : '';
-    const descRows = [
-      ['Developer',p.developer],['Type',p.type],['Region',p.region],['City',p.city],
-      ['Area',p.area],['Street',p.street],['GPS',p.gps],['Bed',p.bed],['Bath',p.bath],
-      ['Wash',p.wash],['Floor Area',p.floorArea],['Land Size',p.land],
-      ['Transaction',p.txType],['Term',p.term],['Interest',p.interest],
-      ['Title',p.titleStatus],['Date',p.txDate],['Arms Length',p.arms],
-      ['Amount GHS',p.amount],['Amount USD',p.amountUsd],['Source',p.source],['Data Type',p.dataType]
-    ].filter(([k,v])=>v!=null && String(v).trim()!=='')
-     .map(([k,v])=>`<b>${escapeXml(k)}:</b> ${escapeXml(v)}`).join('<br/>');
-    return `    <Placemark>
-      <name>${escapeXml(p.name||'Untitled')}</name>
-      <description><![CDATA[${descRows}${p.desc?'<br/><br/>'+escapeXml(p.desc):''}]]></description>
-      ${coords?`<Point><coordinates>${coords}</coordinates></Point>`:''}
-    </Placemark>`;
-  }).join('\n');
-  const kml = `<?xml version="1.0" encoding="UTF-8"?>
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
     <name>Ghana Property Market Data</name>
     <description>Exported ${new Date().toLocaleString()}</description>
-${placemarks}
+${data.map(p=>{
+    const coords = (p.lat!=null && p.lng!=null) ? `${p.lng},${p.lat},0` : '';
+    const descRows = [['Developer',p.developer],['Type',p.type],['Region',p.region],['City',p.city],['Area',p.area],['Street',p.street],['GPS',p.gps],['Bed',p.bed],['Bath',p.bath],['Wash',p.wash],['Floor Area',p.floorArea],['Land Size',p.land],['Transaction',p.txType],['Term',p.term],['Interest',p.interest],['Title',p.titleStatus],['Date',p.txDate],['Arms Length',p.arms],['Amount GHS',p.amount],['Amount USD',p.amountUsd],['Source',p.source],['Data Type',p.dataType]].filter(([k,v])=>v!=null && String(v).trim()!=='').map(([k,v])=>`<b>${escapeXml(k)}:</b> ${escapeXml(v)}`).join('<br/>');
+    return `    <Placemark><name>${escapeXml(p.name||'Untitled')}</name><description><![CDATA[${descRows}${p.desc?'<br/><br/>'+escapeXml(p.desc):''}]]></description>${coords?`<Point><coordinates>${coords}</coordinates></Point>`:''}</Placemark>`;
+  }).join('\n')}
   </Document>
 </kml>`;
-  downloadBlob(kml, 'ghana-properties.kml', 'application/vnd.google-earth.kml+xml');
-  toast('KML downloaded — import into Google My Maps');
 }
-
-/* KMZ — zipped KML (no external lib: use built-in CompressionStream if available, else fallback to KML download) */
+function exportKML(){
+  if(!getVisible().length){ toast('No properties to export'); return; }
+  downloadBlob(buildKML(),'ghana-properties.kml','application/vnd.google-earth.kml+xml');
+  toast('KML downloaded — import to My Maps');
+}
 async function exportKMZ(){
-  const data = getVisible();
-  if(!data.length){ toast('No properties to export'); return; }
-  // build KML string via same logic
-  const kmlBlob = (() => {
-    const placemarks = data.map(p=>{
-      const coords = (p.lat!=null && p.lng!=null) ? `${p.lng},${p.lat},0` : '';
-      return `    <Placemark><name>${escapeXml(p.name||'Untitled')}</name><description><![CDATA[${escapeXml(p.desc||'')}]]></description>${coords?`<Point><coordinates>${coords}</coordinates></Point>`:''}</Placemark>`;
-    }).join('\n');
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Ghana Property Market Data</name>\n${placemarks}\n</Document></kml>`;
-  })();
-
-  // Use CompressionStream if available
+  if(!getVisible().length){ toast('No properties to export'); return; }
+  const kml = buildKML();
   if(typeof CompressionStream !== 'undefined'){
     try{
-      const enc = new TextEncoder().encode(kmlBlob);
+      const enc = new TextEncoder().encode(kml);
       const cs = new CompressionStream('deflate');
       const stream = new Blob([enc]).stream().pipeThrough(cs);
       const compressed = await new Response(stream).arrayBuffer();
-      // build minimal ZIP container around the deflated doc.kml
       const zip = buildZip(new Uint8Array(compressed), new TextEncoder().encode('doc.kml'));
-      downloadBlob(zip, 'ghana-properties.kmz', 'application/vnd.google-earth.kmz');
-      toast('KMZ downloaded');
-      return;
+      downloadBlob(zip,'ghana-properties.kmz','application/vnd.google-earth.kmz');
+      toast('KMZ downloaded'); return;
     }catch(e){ console.warn(e); }
   }
-  // fallback
-  downloadBlob(kmlBlob, 'ghana-properties.kml', 'application/vnd.google-earth.kml+xml');
-  toast('KMZ not supported here — KML downloaded instead');
+  downloadBlob(kml,'ghana-properties.kml','application/vnd.google-earth.kml+xml');
+  toast('KMZ unsupported — KML downloaded instead');
 }
-
-/* Minimal ZIP writer (single deflated entry, no compression method = deflate required) */
-function buildZip(deflated, filename){
+function buildZip(deflated, filenameBytes){
   const crc = crc32(deflated);
-  const fn = filename;
-  const fnLen = fn.length;
+  const fnLen = filenameBytes.length;
   const local = new Uint8Array(30 + fnLen + deflated.length);
   const dv = new DataView(local.buffer);
-  // local file header
-  dv.setUint32(0, 0x04034b50, true);
-  dv.setUint16(4, 20, true);            // version
-  dv.setUint16(6, 0, true);             // flags
-  dv.setUint16(8, 8, true);             // method: deflate
-  dv.setUint16(10, 0, true);            // mod time
-  dv.setUint16(12, 0, true);            // mod date
-  dv.setUint32(14, crc, true);          // crc
-  dv.setUint32(18, deflated.length, true); // compressed size
-  dv.setUint32(22, deflated.length, true); // uncompressed (approx, ok for demo)
-  dv.setUint16(26, fnLen, true);
-  dv.setUint16(28, 0, true);
-  local.set(fn.split('').map(c=>c.charCodeAt(0)), 30);
-  local.set(deflated, 30 + fnLen);
-
-  // central directory
+  dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(6, 0, true);
+  dv.setUint16(8, 8, true); dv.setUint16(10, 0, true); dv.setUint16(12, 0, true);
+  dv.setUint32(14, crc, true); dv.setUint32(18, deflated.length, true); dv.setUint32(22, deflated.length, true);
+  dv.setUint16(26, fnLen, true); dv.setUint16(28, 0, true);
+  local.set(filenameBytes, 30); local.set(deflated, 30 + fnLen);
   const central = new Uint8Array(46 + fnLen);
   const cdv = new DataView(central.buffer);
-  cdv.setUint32(0, 0x02014b50, true);
-  cdv.setUint16(4, 20, true);
-  cdv.setUint16(6, 20, true);
-  cdv.setUint16(8, 0, true);
-  cdv.setUint16(10, 8, true);
-  cdv.setUint16(12, 0, true);
-  cdv.setUint16(14, 0, true);
-  cdv.setUint32(16, crc, true);
-  cdv.setUint32(20, deflated.length, true);
-  cdv.setUint32(24, deflated.length, true);
-  cdv.setUint16(28, fnLen, true);
-  cdv.setUint16(30, 0, true);
-  cdv.setUint16(32, 0, true);
-  cdv.setUint16(34, 0, true);
-  cdv.setUint16(36, 0, true);
-  cdv.setUint32(38, 0, true);
-  cdv.setUint32(42, 0, true);
-  central.set(fn.split('').map(c=>c.charCodeAt(0)), 46);
-
-  // EOCD
+  cdv.setUint32(0, 0x02014b50, true); cdv.setUint16(4, 20, true); cdv.setUint16(6, 20, true);
+  cdv.setUint16(8, 0, true); cdv.setUint16(10, 8, true); cdv.setUint16(12, 0, true); cdv.setUint16(14, 0, true);
+  cdv.setUint32(16, crc, true); cdv.setUint32(20, deflated.length, true); cdv.setUint32(24, deflated.length, true);
+  cdv.setUint16(28, fnLen, true); cdv.setUint16(30, 0, true); cdv.setUint16(32, 0, true);
+  cdv.setUint16(34, 0, true); cdv.setUint16(36, 0, true); cdv.setUint32(38, 0, true); cdv.setUint32(42, 0, true);
+  central.set(filenameBytes, 46);
   const eocd = new Uint8Array(22);
   const edv = new DataView(eocd.buffer);
-  edv.setUint32(0, 0x06054b50, true);
-  edv.setUint16(4, 0, true);
-  edv.setUint16(6, 0, true);
-  edv.setUint16(8, 1, true);
-  edv.setUint16(10, 1, true);
-  edv.setUint32(12, central.length, true);
-  edv.setUint32(16, local.length, true);
-  edv.setUint16(20, 0, true);
-
+  edv.setUint32(0, 0x06054b50, true); edv.setUint16(4, 0, true); edv.setUint16(6, 0, true);
+  edv.setUint16(8, 1, true); edv.setUint16(10, 1, true);
+  edv.setUint32(12, central.length, true); edv.setUint32(16, local.length, true); edv.setUint16(20, 0, true);
   const out = new Uint8Array(local.length + central.length + eocd.length);
-  out.set(local, 0);
-  out.set(central, local.length);
-  out.set(eocd, local.length + central.length);
+  out.set(local, 0); out.set(central, local.length); out.set(eocd, local.length + central.length);
   return out;
 }
 let crcTable = null;
 function crc32(buf){
-  if(!crcTable){
-    crcTable = new Uint32Array(256);
-    for(let n=0;n<256;n++){
-      let c=n;
-      for(let k=0;k<8;k++) c = (c&1) ? (0xEDB88320 ^ (c>>>1)) : (c>>>1);
-      crcTable[n]=c>>>0;
-    }
-  }
+  if(!crcTable){ crcTable = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); crcTable[n]=c>>>0; } }
   let crc=0xFFFFFFFF;
   for(let i=0;i<buf.length;i++) crc = crcTable[(crc ^ buf[i]) & 0xFF] ^ (crc>>>8);
   return (crc ^ 0xFFFFFFFF)>>>0;
 }
-
-/* GeoJSON */
 function exportGeoJSON(){
   const data = getVisible();
   if(!data.length){ toast('No properties to export'); return; }
-  const fc = {
-    type:'FeatureCollection',
-    features: data.filter(p=>p.lat!=null && p.lng!=null).map(p=>({
-      type:'Feature',
-      geometry:{type:'Point',coordinates:[p.lng,p.lat]},
-      properties:{
-        name:p.name,developer:p.developer,type:p.type,region:p.region,city:p.city,
-        area:p.area,street:p.street,gps:p.gps,bed:p.bed,bath:p.bath,wash:p.wash,
-        floorArea:p.floorArea,land:p.land,txType:p.txType,term:p.term,interest:p.interest,
-        titleStatus:p.titleStatus,txDate:p.txDate,arms:p.arms,
-        amount:p.amount,amountUsd:p.amountUsd,desc:p.desc,source:p.source,dataType:p.dataType
-      }
-    }))
-  };
+  const fc = { type:'FeatureCollection', features: data.filter(p=>p.lat!=null && p.lng!=null).map(p=>({
+    type:'Feature', geometry:{type:'Point',coordinates:[p.lng,p.lat]},
+    properties:{name:p.name,developer:p.developer,type:p.type,region:p.region,city:p.city,area:p.area,street:p.street,gps:p.gps,bed:p.bed,bath:p.bath,wash:p.wash,floorArea:p.floorArea,land:p.land,txType:p.txType,term:p.term,interest:p.interest,titleStatus:p.titleStatus,txDate:p.txDate,arms:p.arms,amount:p.amount,amountUsd:p.amountUsd,desc:p.desc,source:p.source,dataType:p.dataType}
+  }))};
   downloadBlob(JSON.stringify(fc,null,2),'ghana-properties.geojson','application/geo+json');
   toast('GeoJSON downloaded');
 }
-
-function downloadBlob(data, filename, mime){
-  const blob = data instanceof Blob ? data : new Blob([data], {type:mime||'application/octet-stream'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url), 3000);
+function exportJSON(){
+  downloadBlob(JSON.stringify(props,null,2),'ghana-properties-backup.json','application/json');
+  toast('Backup downloaded');
 }
-
-/* Deep-link to My Maps import */
+function importJSON(){
+  const input = document.createElement('input');
+  input.type='file'; input.accept='.json,application/json';
+  input.onchange = e=>{
+    const file = e.target.files[0]; if(!file) return;
+    const r = new FileReader();
+    r.onload = ev=>{
+      try{
+        const data = JSON.parse(ev.target.result);
+        if(!Array.isArray(data)) throw new Error('Not an array');
+        if(!confirm(`Restore ${data.length} properties? This will replace current data.`)) return;
+        props = data; save(); refresh(); toast('Backup restored');
+      }catch(err){ toast('Invalid backup file'); }
+    };
+    r.readAsText(file);
+  };
+  input.click();
+}
 function openMyMapsImport(){
-  toast('Download KML first, then click "Create a new map" → Import');
+  toast('Download KML first, then create a new map and import');
   setTimeout(()=>window.open('https://www.google.com/maps/d/','_blank'), 800);
 }
-
-/* Copy map = deep-link back to current app preserving data in URL hash */
 function copyMap(){
   const data = btoa(unescape(encodeURIComponent(JSON.stringify(props))));
   const url = location.href.split('#')[0] + '#map=' + data;
-  if(navigator.clipboard?.writeText){
-    navigator.clipboard.writeText(url).then(()=>toast('Map link copied (data embedded)'),()=>prompt('Copy this link:',url));
-  } else {
-    prompt('Copy this link:', url);
-  }
+  if(navigator.clipboard?.writeText){ navigator.clipboard.writeText(url).then(()=>toast('Map link copied'),()=>prompt('Copy this link:',url)); }
+  else prompt('Copy this link:', url);
 }
-
-/* Embed = copyable <iframe> snippet */
 function embedMap(){
   const base = location.href.split('#')[0];
   const data = btoa(unescape(encodeURIComponent(JSON.stringify(props))));
   const url = base + '#map=' + data;
   const snippet = `<iframe src="${url}" width="100%" height="600" style="border:0;border-radius:12px" allowfullscreen loading="lazy"></iframe>`;
-  if(navigator.clipboard?.writeText){
-    navigator.clipboard.writeText(snippet).then(()=>toast('Embed code copied to clipboard'),()=>prompt('Copy embed code:',snippet));
-  } else {
-    prompt('Copy embed code:', snippet);
-  }
+  if(navigator.clipboard?.writeText){ navigator.clipboard.writeText(snippet).then(()=>toast('Embed code copied'),()=>prompt('Copy embed code:',snippet)); }
+  else prompt('Copy embed code:', snippet);
 }
-
-/* Print */
-function printMap(){
-  window.print();
+function printMap(){ window.print(); }
+function clearAll(){
+  if(!confirm('Delete ALL properties? This cannot be undone.')) return;
+  if(!confirm('Are you absolutely sure? All data will be lost.')) return;
+  props = []; save(); refresh(); toast('All data cleared');
 }
-
-/* ============================================================
-   UTILS
-   ============================================================ */
+function downloadBlob(data, filename, mime){
+  const blob = data instanceof Blob ? data : new Blob([data], {type:mime||'application/octet-stream'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 3000);
+}
 function escapeHtml(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg){
-  const t=document.getElementById('toast');
-  t.textContent=msg; t.classList.add('show');
-  clearTimeout(t._tid); t._tid=setTimeout(()=>t.classList.remove('show'),2800);
-}
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tid); t._tid=setTimeout(()=>t.classList.remove('show'),2800); }
 
-/* ============================================================
-   BOOT
-   ============================================================ */
+/* BOOT */
 load();
 initMap();
 refresh();
-
-/* Handle shared URL data (#map=... or #data=...) */
 if(location.hash.startsWith('#map=') || location.hash.startsWith('#data=')){
   try{
     const raw = location.hash.slice(location.hash.indexOf('=')+1);
     const shared = JSON.parse(decodeURIComponent(escape(atob(raw))));
     if(Array.isArray(shared) && shared.length){
-      if(confirm(`This link contains ${shared.length} shared properties. Load them? This will replace your current data.`)){
-        props = shared; save(); refresh();
-      }
+      if(confirm(`This link contains ${shared.length} shared properties. Load them?`)){ props = shared; save(); refresh(); }
     }
     history.replaceState(null,'',location.pathname);
   }catch(e){ console.warn('Bad share link', e); }
