@@ -56,11 +56,28 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .legend-item .clear{font-size:10px;color:var(--navy2);font-weight:700;margin-left:4px}
 .sb-foot{border-top:1px solid var(--line);padding:8px 14px;font-size:10px;color:var(--muted);background:#fafbfc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;flex-shrink:0}
 .sb-foot a{color:var(--navy2);text-decoration:none}
-#toggleSidebar{position:absolute;top:12px;left:12px;z-index:800;background:#fff;border:none;border-radius:8px;width:36px;height:36px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:16px}
+
+/* --- MOVED DOWN: toggle sidebar button --- */
+#toggleSidebar{
+  position:absolute;
+  top:64px;          /* was 12px — now clears the sidebar header */
+  left:12px;
+  z-index:800;
+  background:#fff;
+  border:none;
+  border-radius:8px;
+  width:36px;
+  height:36px;
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.2);
+  font-size:16px;
+}
 #toggleSidebar:hover{background:#f1f5f9}
+
+/* --- Aligned with toggle --- */
 #basemapToggle{
   position:absolute;
-  top:12px;
+  top:64px;          /* was 12px */
   right:12px;
   z-index:800;
   background:#fff;
@@ -154,6 +171,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .fx-banner .refresh:hover{background:#dbeafe}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;z-index:10000;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center}
 .toast.show{opacity:1}
+
+/* --- AUTH BOX --- */
+#authBox{padding:8px 12px;border-top:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.15)}
+#authBox .auth-email{font-size:11px;color:#c9d6e4;display:block;margin-bottom:4px}
+#authBox .auth-email b{color:#7ee2a8}
+#authBox .auth-btn{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:6px;padding:6px 10px;font-size:12px;cursor:pointer;font-weight:600}
+#authBox .auth-btn:hover{background:rgba(255,255,255,.25)}
+
 @media print{ #sidebar,#toggleSidebar,#basemapToggle,.fab-stack,.adding-banner,.toast,.overlay{display:none!important} #mapWrap{position:static;height:100vh} #map{height:100vh!important} }
 @media(max-width:640px){
   #app{flex-direction:column}
@@ -163,7 +188,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
   .form-grid{grid-template-columns:1fr}
   .fab-stack{bottom:16px;right:10px}
   #menuPanel.open{max-height:50vh}
-  #basemapToggle{top:10px;right:10px;padding:8px 10px;font-size:11.5px}
+  #toggleSidebar{ top:56px; }
+  #basemapToggle{ top:56px; right:10px; padding:8px 10px; font-size:11.5px; }
 }
 </style>
 </head>
@@ -179,6 +205,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
         </div>
         <button class="icon-btn" id="menuBtn" onclick="toggleMenu(event)" title="Menu">⋮</button>
         <button class="icon-btn" onclick="document.getElementById('sidebar').classList.toggle('collapsed')" title="Collapse">◀</button>
+      </div>
+      <!-- AUTH BOX -->
+      <div id="authBox">
+        <button class="auth-btn" onclick="openSignIn()">🔐 Admin sign in</button>
       </div>
     </div>
 
@@ -505,7 +535,35 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 
 <div class="toast" id="toast"></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Firebase SDK v10 modular -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, getDoc, collection, onSnapshot,
+           setDoc, updateDoc, deleteDoc, query, orderBy }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // ⚠️ REPLACE WITH YOUR OWN FIREBASE PROJECT CONFIG
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  window.FB = { auth, db, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+                doc, getDoc, collection, onSnapshot, setDoc, updateDoc, deleteDoc,
+                query, orderBy };
+  window.dispatchEvent(new Event('fb-ready'));
+</script>
+
 <script>
 const LS_KEY = 'gh_market_v1';
 const LS_LOCS = 'gh_locs_v1';
@@ -528,6 +586,12 @@ const FX_API = 'https://fx-api.fluentax.com/v1/Banks/GHCB/DailyRates/Latest?curr
 const FX_DEFAULT = { USD: 0.065, EUR: 0.060, GBP: 0.051, fetchedAt: null, source: 'default' };
 let fxRates = JSON.parse(localStorage.getItem(LS_FX) || 'null') || {...FX_DEFAULT};
 let suppressAmountSync = false;
+
+/* ---- ADMIN / AUTH STATE ---- */
+let currentUser = null;      // Firebase user object
+let isAdmin = false;         // true only if users/{uid}.role === 'admin'
+let useFirestore = false;    // flip to true to sync props to Firestore
+let unsubProps = null;       // Firestore realtime listener
 
 const GH_LOCS = {
   "Greater Accra": {
@@ -627,6 +691,86 @@ function seed(){
   save();
 }
 
+/* ---- FIREBASE INIT HOOK + AUTH ---- */
+window.addEventListener('fb-ready', () => {
+  const { auth, onAuthStateChanged, signOut } = window.FB;
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user || null;
+    isAdmin = false;
+
+    if (user) {
+      try {
+        const snap = await window.FB.getDoc(window.FB.doc(window.FB.db, 'users', user.uid));
+        if (snap.exists()) {
+          const data = snap.data();
+          isAdmin = data.role === 'admin';
+        }
+      } catch (e) {
+        console.warn('Role check failed', e);
+      }
+
+      if (useFirestore && isAdmin) {
+        subscribeToFirestoreProps();
+      }
+    } else {
+      if (unsubProps) { unsubProps(); unsubProps = null; }
+    }
+
+    updateAuthUI();
+    refresh();
+  });
+});
+
+function updateAuthUI() {
+  const el = document.getElementById('authBox');
+  if (!el) return;
+  if (currentUser) {
+    el.innerHTML = `
+      <span class="auth-email">
+        ${escapeHtml(currentUser.email || '')}
+        ${isAdmin ? ' · <b>ADMIN</b>' : ' · viewer'}
+      </span>
+      <button class="auth-btn" onclick="doSignOut()">Sign out</button>
+    `;
+  } else {
+    el.innerHTML = `<button class="auth-btn" onclick="openSignIn()">🔐 Admin sign in</button>`;
+  }
+}
+
+function openSignIn() {
+  const email = prompt('Admin email:');
+  if (!email) return;
+  const pass = prompt('Password:');
+  if (!pass) return;
+  window.FB.signInWithEmailAndPassword(window.FB.auth, email, pass)
+    .then(() => toast('Signed in'))
+    .catch(err => toast('Sign-in failed: ' + err.message));
+}
+
+function doSignOut() {
+  window.FB.signOut(window.FB.auth).then(() => toast('Signed out'));
+}
+
+function requireAdmin() {
+  if (!currentUser) { toast('Sign in as admin to do this'); openSignIn(); return false; }
+  if (!isAdmin) { toast('Admin role required'); return false; }
+  return true;
+}
+
+function subscribeToFirestoreProps() {
+  const { db, collection, onSnapshot, query, orderBy } = window.FB;
+  if (unsubProps) unsubProps();
+  const q = query(collection(db, 'properties'), orderBy('updatedAt', 'desc'));
+  unsubProps = onSnapshot(q, (snap) => {
+    props = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    refresh();
+  }, (err) => {
+    console.warn('Firestore listen error', err);
+    toast('Firestore error — check rules');
+  });
+}
+
 /* ---- FX ---- */
 async function fetchFxRate(force){
   const rateEl = document.getElementById('fxRate');
@@ -722,7 +866,6 @@ function toggleBasemap(){
 }
 
 function updateBasemapButton(){
-  // Corner pill
   const btn = document.getElementById('basemapToggle');
   const label = document.getElementById('basemapLabel');
   if(btn && label){
@@ -734,7 +877,6 @@ function updateBasemapButton(){
       btn.title = 'Switch to street map';
     }
   }
-  // FAB button
   const fabBtn = document.getElementById('fabSatBtn');
   const fabLabel = document.getElementById('fabSatLabel');
   if(fabBtn && fabLabel){
@@ -751,6 +893,7 @@ function updateBasemapButton(){
 }
 
 function toggleAddPin(force){
+  if (!requireAdmin()) return;
   addingMode = (typeof force === 'boolean') ? force : !addingMode;
   document.body.classList.toggle('adding-mode', addingMode);
   if(addingMode) toast('Click on the map to place the pin');
@@ -886,8 +1029,18 @@ function closeInspector(){ document.getElementById('inspector').classList.remove
 function editCurrent(){ const p=props.find(x=>x.id===currentId); if(p){closeInspector(); openEdit(p);} }
 function externalCurrent(){ const p=props.find(x=>x.id===currentId); if(p&&p.lat!=null) window.open(`https://www.google.com/maps?q=${p.lat},${p.lng}`,'_blank','noopener'); }
 function deleteCurrent(){
+  if (!requireAdmin()) return;
   if(!currentId||!confirm('Delete this property?')) return;
-  props=props.filter(p=>p.id!==currentId); save(); closeInspector(); refresh(); toast('Deleted');
+  const doDelete = () => {
+    if (useFirestore && isAdmin) {
+      window.FB.deleteDoc(window.FB.doc(window.FB.db,'properties',currentId))
+        .then(()=>{ closeInspector(); refresh(); toast('Deleted'); })
+        .catch(e=>toast('Delete failed: '+e.message));
+    } else {
+      props=props.filter(p=>p.id!==currentId); save(); closeInspector(); refresh(); toast('Deleted');
+    }
+  };
+  doDelete();
 }
 
 /* ---- AUTOCOMPLETE ---- */
@@ -1112,6 +1265,7 @@ function onTxTypeChange(){
 
 /* ---- EDITOR ---- */
 function openEdit(p, pinLatLng){
+  if (!requireAdmin()) return;
   document.getElementById('editTitle').textContent = p ? 'Edit Property' : 'Add Property';
   const f = id => document.getElementById(id);
   f('eName').value=p?.name||'';
@@ -1201,6 +1355,7 @@ function intInRange(el, min, max, label, errs){
 }
 
 function saveEditor(){
+  if (!requireAdmin()) return;
   const f = id => document.getElementById(id).value.trim();
   const errs = [];
   document.querySelectorAll('#editor .err').forEach(e=>e.classList.remove('show'));
@@ -1323,6 +1478,17 @@ function saveEditor(){
     createdAt:existing?.createdAt||new Date().toISOString(),
     updatedAt:new Date().toISOString()
   };
+
+  if (useFirestore && isAdmin) {
+    const { db, doc, setDoc, collection } = window.FB;
+    const id = rec.id || doc(collection(db,'properties')).id;
+    rec.id = id;
+    setDoc(doc(db, 'properties', id), rec, { merge: true })
+      .then(() => { closeEditor(); toast('✓ Property Saved Successfully'); })
+      .catch(e => toast('Save failed: ' + e.message));
+    return;
+  }
+
   if(existing){ props[props.findIndex(p=>p.id===editId)]=rec; } else { props.unshift(rec); }
   save(); closeEditor(); refresh(); toast('✓ Property Saved Successfully');
 }
@@ -1540,6 +1706,7 @@ function embedMap(){
 }
 function printMap(){ window.print(); }
 function clearAll(){
+  if(!requireAdmin()) return;
   if(!confirm('Delete ALL properties? This cannot be undone.')) return;
   if(!confirm('Are you absolutely sure? All data will be lost.')) return;
   props = []; save(); refresh(); toast('All data cleared');
@@ -1559,6 +1726,8 @@ load();
 initMap();
 refresh();
 fetchFxRate(false);
+updateAuthUI();
+
 if(location.hash.startsWith('#map=') || location.hash.startsWith('#data=')){
   try{
     const raw = location.hash.slice(location.hash.indexOf('=')+1);
