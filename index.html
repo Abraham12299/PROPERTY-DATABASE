@@ -60,7 +60,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 /* --- MOVED DOWN: toggle sidebar button --- */
 #toggleSidebar{
   position:absolute;
-  top:64px;          /* was 12px — now clears the sidebar header */
+  top:64px;
   left:12px;
   z-index:800;
   background:#fff;
@@ -77,7 +77,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 /* --- Aligned with toggle --- */
 #basemapToggle{
   position:absolute;
-  top:64px;          /* was 12px */
+  top:64px;
   right:12px;
   z-index:800;
   background:#fff;
@@ -206,7 +206,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
         <button class="icon-btn" id="menuBtn" onclick="toggleMenu(event)" title="Menu">⋮</button>
         <button class="icon-btn" onclick="document.getElementById('sidebar').classList.toggle('collapsed')" title="Collapse">◀</button>
       </div>
-      <!-- AUTH BOX -->
       <div id="authBox">
         <button class="auth-btn" onclick="openSignIn()">🔐 Admin sign in</button>
       </div>
@@ -544,14 +543,15 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
            setDoc, updateDoc, deleteDoc, query, orderBy }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  // ⚠️ REPLACE WITH YOUR OWN FIREBASE PROJECT CONFIG
+  // ✅ YOUR REAL FIREBASE CONFIG
   const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT.appspot.com",
-    messagingSenderId: "YOUR_SENDER_ID",
-    appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyD6FxOjlDz_2H2PtpWHc1cAoE1uniHITuQ",
+    authDomain: "property-databhub-gh.firebaseapp.com",
+    projectId: "property-databhub-gh",
+    storageBucket: "property-databhub-gh.firebasestorage.app",
+    messagingSenderId: "359590003059",
+    appId: "1:359590003059:web:53b588328ce644613d8506",
+    measurementId: "G-RVE0K82DJN"
   };
 
   const app  = initializeApp(firebaseConfig);
@@ -588,10 +588,10 @@ let fxRates = JSON.parse(localStorage.getItem(LS_FX) || 'null') || {...FX_DEFAUL
 let suppressAmountSync = false;
 
 /* ---- ADMIN / AUTH STATE ---- */
-let currentUser = null;      // Firebase user object
-let isAdmin = false;         // true only if users/{uid}.role === 'admin'
-let useFirestore = false;    // flip to true to sync props to Firestore
-let unsubProps = null;       // Firestore realtime listener
+let currentUser = null;
+let isAdmin = false;
+let useFirestore = true;     // ✅ switched ON — admin writes go to Firestore
+let unsubProps = null;
 
 const GH_LOCS = {
   "Greater Accra": {
@@ -1031,16 +1031,13 @@ function externalCurrent(){ const p=props.find(x=>x.id===currentId); if(p&&p.lat
 function deleteCurrent(){
   if (!requireAdmin()) return;
   if(!currentId||!confirm('Delete this property?')) return;
-  const doDelete = () => {
-    if (useFirestore && isAdmin) {
-      window.FB.deleteDoc(window.FB.doc(window.FB.db,'properties',currentId))
-        .then(()=>{ closeInspector(); refresh(); toast('Deleted'); })
-        .catch(e=>toast('Delete failed: '+e.message));
-    } else {
-      props=props.filter(p=>p.id!==currentId); save(); closeInspector(); refresh(); toast('Deleted');
-    }
-  };
-  doDelete();
+  if (useFirestore && isAdmin) {
+    window.FB.deleteDoc(window.FB.doc(window.FB.db,'properties',currentId))
+      .then(()=>{ closeInspector(); refresh(); toast('Deleted'); })
+      .catch(e=>toast('Delete failed: '+e.message));
+  } else {
+    props=props.filter(p=>p.id!==currentId); save(); closeInspector(); refresh(); toast('Deleted');
+  }
 }
 
 /* ---- AUTOCOMPLETE ---- */
