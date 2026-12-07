@@ -254,6 +254,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
       <div class="fab-wrap"><span class="fab-label">Add Property</span><button class="fab primary" onclick="toggleAddPin()" title="Add Property">➕</button></div>
       <div class="fab-wrap"><span class="fab-label">My Location</span><button class="fab" onclick="useMyLocation()" title="My location">📍</button></div>
       <div class="fab-wrap"><span class="fab-label">Fit All Pins</span><button class="fab" onclick="fitAll()" title="Fit all">🎯</button></div>
+      <div class="fab-wrap"><span class="fab-label" id="fabSatLabel">Satellite View</span><button class="fab" id="fabSatBtn" onclick="toggleBasemap()" title="Toggle satellite view">🛰️</button></div>
       <div class="fab-wrap"><span class="fab-label">Menu</span><button class="fab" id="fabMenuBtn" onclick="openMenuFromFab(event)" title="Menu">⋮</button></div>
     </div>
   </div>
@@ -514,12 +515,6 @@ const TX_COLORS = { Sale:'#0f9d8f', Rental:'#1a4d8f' };
 const REGION_PALETTE = ['#e8710a','#7b1fa2','#0288d1','#388e3c','#c2185b','#f9a825','#5d4037','#455a64','#00796b','#8e24aa','#d32f2f','#1976d2','#689f38','#f57c00','#303f9f','#afb42b'];
 const ACRE_TO_SQM = 4046.86;
 
-/* ============================================================
-   SECURITY — FIELD WHITELIST
-   When migrated to Firebase, paste these arrays into Firestore
-   rules as literal strings. Every write endpoint must whitelist
-   ALLOWED_FIELDS and reject NEVER_USER_SETTABLE.
-   ============================================================ */
 const ALLOWED_FIELDS = [
   'name','developer','type','resSub','comSub',
   'region','city','area','street','gps','lat','lng',
@@ -528,25 +523,6 @@ const ALLOWED_FIELDS = [
   'amount','amountUsd','desc','source','dataType'
 ];
 const NEVER_USER_SETTABLE = ['id','role','isAdmin','plan','ownerId','createdAt','updatedAt'];
-
-/* ============================================================
-   FUTURE BACKEND CONTRACT (Firebase / Node / Supabase)
-   ------------------------------------------------------------
-   POST   /api/properties        → create  (role: editor | owner | admin)
-   PUT    /api/properties/:id    → update  (role: editor | owner | admin)
-   DELETE /api/properties/:id    → delete  (role: admin only)
-   GET    /api/properties        → list    (any authenticated user)
-   POST   /api/properties/import → replace (role: admin only)
-   POST   /api/properties/clear  → wipe    (role: admin only)
-
-   Every write MUST:
-     1. Verify session/JWT on server (never trust client role)
-     2. Whitelist ALLOWED_FIELDS
-     3. Reject NEVER_USER_SETTABLE outright
-     4. Default new users to role = 'viewer'
-     5. Only existing admins can promote others
-     6. Log every mutation with actor id + timestamp
-   ============================================================ */
 
 const FX_API = 'https://fx-api.fluentax.com/v1/Banks/GHCB/DailyRates/Latest?currencies=USD&currencies=EUR&currencies=GBP';
 const FX_DEFAULT = { USD: 0.065, EUR: 0.060, GBP: 0.051, fetchedAt: null, source: 'default' };
@@ -746,15 +722,31 @@ function toggleBasemap(){
 }
 
 function updateBasemapButton(){
+  // Corner pill
   const btn = document.getElementById('basemapToggle');
   const label = document.getElementById('basemapLabel');
-  if(!btn || !label) return;
-  if(baseLayerType === 'street'){
-    label.textContent = '🛰️ Satellite';
-    btn.title = 'Switch to satellite view';
-  } else {
-    label.textContent = '🗺️ Street';
-    btn.title = 'Switch to street map';
+  if(btn && label){
+    if(baseLayerType === 'street'){
+      label.textContent = '🛰️ Satellite';
+      btn.title = 'Switch to satellite view';
+    } else {
+      label.textContent = '🗺️ Street';
+      btn.title = 'Switch to street map';
+    }
+  }
+  // FAB button
+  const fabBtn = document.getElementById('fabSatBtn');
+  const fabLabel = document.getElementById('fabSatLabel');
+  if(fabBtn && fabLabel){
+    if(baseLayerType === 'street'){
+      fabBtn.textContent = '🛰️';
+      fabBtn.title = 'Switch to satellite view';
+      fabLabel.textContent = 'Satellite View';
+    } else {
+      fabBtn.textContent = '🗺️';
+      fabBtn.title = 'Switch to street map';
+      fabLabel.textContent = 'Street View';
+    }
   }
 }
 
@@ -808,7 +800,6 @@ function refresh(){
     if(p.lat==null||p.lng==null) return;
     const m = L.marker([p.lat,p.lng],{icon:pinIcon(markerColor(p))});
     m.on('click',()=>openInspector(p.id));
-    /* SECURITY: escapeHtml prevents XSS via Leaflet tooltip HTML rendering */
     m.bindTooltip(escapeHtml(p.name||''),{direction:'top',offset:[0,-30]});
     markerLayer.addLayer(m);
   });
@@ -818,7 +809,6 @@ function refresh(){
 function renderLegends(){
   const txCounts={Sale:0,Rental:0};
   props.forEach(p=>{ if(txCounts[p.txType]!=null) txCounts[p.txType]++; });
-  /* SECURITY: use data attributes instead of interpolating into onclick JS */
   document.getElementById('legendTx').innerHTML = Object.keys(TX_COLORS).map(tx=>{
     const dim = filters.tx && filters.tx!==tx;
     return `<div class="legend-item ${dim?'dim':''}" data-tx="${escapeHtml(tx)}" onclick="toggleTx(this.dataset.tx)"><span class="pin" style="background:${TX_COLORS[tx]}"></span><span class="label">${escapeHtml(tx)}</span><span class="count">${txCounts[tx]}</span>${filters.tx===tx?'<span class="clear">clear</span>':''}</div>`;
@@ -928,7 +918,6 @@ function showSugg(boxId, items, onPick, addLabel){
   if(!items.length && !addLabel){ box.classList.remove('show'); return; }
   items.slice(0,15).forEach(it=>{
     const d=document.createElement('div');
-    /* SECURITY: use textContent to prevent HTML injection via suggestion text */
     d.textContent = it;
     d.onclick=()=>{ onPick(it); box.classList.remove('show'); };
     box.appendChild(d);
@@ -1315,7 +1304,6 @@ function saveEditor(){
   const editId=document.getElementById('editor').dataset.editId;
   const existing=editId?props.find(p=>p.id===editId):null;
 
-  /* SECURITY: build record field-by-field — never spread a raw body */
   const rec={
     id:editId||('p_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)),
     name:f('eName'),developer:f('eDev'),type:currentType,
@@ -1342,7 +1330,6 @@ function saveEditor(){
 /* ---- EXPORTS ---- */
 function escapeXml(s){ return String(s??'').replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c])); }
 
-/* SECURITY: defuse Excel/Sheets formula injection (leading = + - @ TAB CR) */
 function csvCell(v){
   if(v==null) return '';
   let s = String(v);
@@ -1351,7 +1338,6 @@ function csvCell(v){
   return s;
 }
 
-/* SECURITY: escape CDATA boundary so a value containing ]]> cannot break out */
 function cdataEscape(s){ return String(s??'').replace(/]]>/g, ']]]]><![CDATA[>'); }
 
 function exportCSV(){
@@ -1464,8 +1450,6 @@ function exportJSON(){
   toast('Backup downloaded');
 }
 
-/* SECURITY: sanitize records coming from a JSON file — whitelist fields,
-   drop privileged keys, coerce types, enforce ranges, regenerate id/time. */
 function sanitizeImportedRecord(raw){
   if(!raw || typeof raw !== 'object') return null;
   const out = {};
