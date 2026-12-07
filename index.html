@@ -58,6 +58,27 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .sb-foot a{color:var(--navy2);text-decoration:none}
 #toggleSidebar{position:absolute;top:12px;left:12px;z-index:800;background:#fff;border:none;border-radius:8px;width:36px;height:36px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:16px}
 #toggleSidebar:hover{background:#f1f5f9}
+#basemapToggle{
+  position:absolute;
+  top:12px;
+  right:12px;
+  z-index:800;
+  background:#fff;
+  border:none;
+  border-radius:8px;
+  padding:9px 14px;
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.2);
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--navy);
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-family:inherit;
+  white-space:nowrap;
+}
+#basemapToggle:hover{background:#f1f5f9}
 .adding-mode #map{cursor:crosshair}
 .adding-banner{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:24px;font-size:12px;z-index:800;display:none;box-shadow:0 2px 12px rgba(0,0,0,.3)}
 .adding-mode .adding-banner{display:block}
@@ -133,7 +154,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .fx-banner .refresh:hover{background:#dbeafe}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;z-index:10000;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center}
 .toast.show{opacity:1}
-@media print{ #sidebar,#toggleSidebar,.fab-stack,.adding-banner,.toast,.overlay{display:none!important} #mapWrap{position:static;height:100vh} #map{height:100vh!important} }
+@media print{ #sidebar,#toggleSidebar,#basemapToggle,.fab-stack,.adding-banner,.toast,.overlay{display:none!important} #mapWrap{position:static;height:100vh} #map{height:100vh!important} }
 @media(max-width:640px){
   #app{flex-direction:column}
   #sidebar{width:100%;max-width:none;height:50vh;order:2;border-right:none;border-top:1px solid var(--line);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
@@ -142,6 +163,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
   .form-grid{grid-template-columns:1fr}
   .fab-stack{bottom:16px;right:10px}
   #menuPanel.open{max-height:50vh}
+  #basemapToggle{top:10px;right:10px;padding:8px 10px;font-size:11.5px}
 }
 </style>
 </head>
@@ -164,6 +186,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
       <div class="menu-section">
         <h4>Map</h4>
         <button class="menu-item" onclick="closeMenu();openEdit(null)"><span class="mi-icon">➕</span><span class="mi-label">Add Property<span class="mi-hint">Create a new pin</span></span></button>
+        <button class="menu-item" onclick="closeMenu();toggleBasemap()"><span class="mi-icon">🛰️</span><span class="mi-label">Toggle Satellite View<span class="mi-hint">Switch between street and aerial</span></span></button>
         <button class="menu-item" onclick="closeMenu();copyMap()"><span class="mi-icon">📋</span><span class="mi-label">Copy Map<span class="mi-hint">Shareable link with data</span></span></button>
         <button class="menu-item" onclick="closeMenu();embedMap()"><span class="mi-icon">🔗</span><span class="mi-label">Embed on Website<span class="mi-hint">Copy iframe snippet</span></span></button>
         <button class="menu-item" onclick="closeMenu();printMap()"><span class="mi-icon">🖨</span><span class="mi-label">Print Map<span class="mi-hint">Save as PDF or paper</span></span></button>
@@ -223,6 +246,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
   <div id="mapWrap">
     <div id="map"></div>
     <button id="toggleSidebar" onclick="document.getElementById('sidebar').classList.toggle('collapsed')" title="Toggle sidebar">☰</button>
+    <button id="basemapToggle" onclick="toggleBasemap()" title="Switch to satellite view">
+      <span id="basemapLabel">🛰️ Satellite</span>
+    </button>
     <div class="adding-banner">Click on the map to place the property pin</div>
     <div class="fab-stack">
       <div class="fab-wrap"><span class="fab-label">Add Property</span><button class="fab primary" onclick="toggleAddPin()" title="Add Property">➕</button></div>
@@ -490,11 +516,9 @@ const ACRE_TO_SQM = 4046.86;
 
 /* ============================================================
    SECURITY — FIELD WHITELIST
-   ============================================================
-   When this app is migrated to a backend (Firebase / Supabase /
-   Node + Postgres), every write endpoint MUST whitelist these
-   fields. Never spread request bodies into the DB. Reject any
-   field in NEVER_USER_SETTABLE outright.
+   When migrated to Firebase, paste these arrays into Firestore
+   rules as literal strings. Every write endpoint must whitelist
+   ALLOWED_FIELDS and reject NEVER_USER_SETTABLE.
    ============================================================ */
 const ALLOWED_FIELDS = [
   'name','developer','type','resSub','comSub',
@@ -506,21 +530,21 @@ const ALLOWED_FIELDS = [
 const NEVER_USER_SETTABLE = ['id','role','isAdmin','plan','ownerId','createdAt','updatedAt'];
 
 /* ============================================================
-   FUTURE BACKEND CONTRACT
-   ============================================================
-   POST   /api/properties        → create  (role: editor | owner)
-   PUT    /api/properties/:id    → update  (role: editor | owner)
-   DELETE /api/properties/:id    → delete  (role: editor | owner)
+   FUTURE BACKEND CONTRACT (Firebase / Node / Supabase)
+   ------------------------------------------------------------
+   POST   /api/properties        → create  (role: editor | owner | admin)
+   PUT    /api/properties/:id    → update  (role: editor | owner | admin)
+   DELETE /api/properties/:id    → delete  (role: admin only)
    GET    /api/properties        → list    (any authenticated user)
-   POST   /api/properties/import → replace (role: owner only)
-   POST   /api/properties/clear  → wipe    (role: owner only)
+   POST   /api/properties/import → replace (role: admin only)
+   POST   /api/properties/clear  → wipe    (role: admin only)
 
-   Every write endpoint MUST:
-     1. Verify session / JWT on the server (never trust client role)
-     2. Whitelist ALLOWED_FIELDS — reject anything else
-     3. Reject any NEVER_USER_SETTABLE field in the body
+   Every write MUST:
+     1. Verify session/JWT on server (never trust client role)
+     2. Whitelist ALLOWED_FIELDS
+     3. Reject NEVER_USER_SETTABLE outright
      4. Default new users to role = 'viewer'
-     5. Only existing owners can promote others
+     5. Only existing admins can promote others
      6. Log every mutation with actor id + timestamp
    ============================================================ */
 
@@ -584,6 +608,8 @@ const GH_LOCS = {
 
 let props = [];
 let map, markerLayer;
+let baseLayer = null;
+let baseLayerType = 'street';
 let filters = { tx:null, region:null };
 let addingMode = false;
 let currentId = null;
@@ -678,10 +704,23 @@ function onAmountInput(which){
   suppressAmountSync = false;
 }
 
-/* ---- MAP ---- */
+/* ---- MAP + BASEMAP TOGGLE ---- */
+const TILE_LAYERS = {
+  street: {
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  },
+  satellite: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri, Maxar, Earthstar Geographics',
+    maxZoom: 19
+  }
+};
+
 function initMap(){
   map = L.map('map').setView([5.6037,-0.1870], 11);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap',maxZoom:19}).addTo(map);
+  setBasemap('street');
   markerLayer = L.layerGroup().addTo(map);
   map.on('click', e=>{
     if(!addingMode) return;
@@ -690,6 +729,35 @@ function initMap(){
     openEdit(null, pendingPin);
   });
 }
+
+function setBasemap(type){
+  if(baseLayer) map.removeLayer(baseLayer);
+  const cfg = TILE_LAYERS[type];
+  baseLayer = L.tileLayer(cfg.url, {
+    attribution: cfg.attribution,
+    maxZoom: cfg.maxZoom
+  }).addTo(map);
+  baseLayerType = type;
+  updateBasemapButton();
+}
+
+function toggleBasemap(){
+  setBasemap(baseLayerType === 'street' ? 'satellite' : 'street');
+}
+
+function updateBasemapButton(){
+  const btn = document.getElementById('basemapToggle');
+  const label = document.getElementById('basemapLabel');
+  if(!btn || !label) return;
+  if(baseLayerType === 'street'){
+    label.textContent = '🛰️ Satellite';
+    btn.title = 'Switch to satellite view';
+  } else {
+    label.textContent = '🗺️ Street';
+    btn.title = 'Switch to street map';
+  }
+}
+
 function toggleAddPin(force){
   addingMode = (typeof force === 'boolean') ? force : !addingMode;
   document.body.classList.toggle('adding-mode', addingMode);
@@ -750,7 +818,7 @@ function refresh(){
 function renderLegends(){
   const txCounts={Sale:0,Rental:0};
   props.forEach(p=>{ if(txCounts[p.txType]!=null) txCounts[p.txType]++; });
-  /* SECURITY: use data attributes instead of interpolating values into onclick JS strings */
+  /* SECURITY: use data attributes instead of interpolating into onclick JS */
   document.getElementById('legendTx').innerHTML = Object.keys(TX_COLORS).map(tx=>{
     const dim = filters.tx && filters.tx!==tx;
     return `<div class="legend-item ${dim?'dim':''}" data-tx="${escapeHtml(tx)}" onclick="toggleTx(this.dataset.tx)"><span class="pin" style="background:${TX_COLORS[tx]}"></span><span class="label">${escapeHtml(tx)}</span><span class="count">${txCounts[tx]}</span>${filters.tx===tx?'<span class="clear">clear</span>':''}</div>`;
@@ -1396,13 +1464,8 @@ function exportJSON(){
   toast('Backup downloaded');
 }
 
-/* ============================================================
-   SECURITY — sanitize records coming from a JSON file
-   ============================================================
-   Whitelists ALLOWED_FIELDS, drops NEVER_USER_SETTABLE, coerces
-   types, enforces numeric ranges, regenerates id and timestamps.
-   Returns null if the record is not salvageable.
-   ============================================================ */
+/* SECURITY: sanitize records coming from a JSON file — whitelist fields,
+   drop privileged keys, coerce types, enforce ranges, regenerate id/time. */
 function sanitizeImportedRecord(raw){
   if(!raw || typeof raw !== 'object') return null;
   const out = {};
@@ -1457,7 +1520,6 @@ function importJSON(){
       try{
         const data = JSON.parse(ev.target.result);
         if(!Array.isArray(data)) throw new Error('Not an array');
-        /* SECURITY: sanitize every record — never assign raw file data */
         const cleaned = data.map(sanitizeImportedRecord).filter(Boolean);
         if(!cleaned.length){ toast('No valid properties in file'); return; }
         const rejected = data.length - cleaned.length;
@@ -1518,7 +1580,6 @@ if(location.hash.startsWith('#map=') || location.hash.startsWith('#data=')){
     const raw = location.hash.slice(location.hash.indexOf('=')+1);
     const shared = JSON.parse(decodeURIComponent(escape(atob(raw))));
     if(Array.isArray(shared) && shared.length){
-      /* SECURITY: sanitize shared-link payload before loading */
       const cleaned = shared.map(sanitizeImportedRecord).filter(Boolean);
       if(cleaned.length && confirm(`This link contains ${cleaned.length} shared properties. Load them?`)){
         props = cleaned; save(); refresh();
