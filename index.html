@@ -56,11 +56,26 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .legend-item .clear{font-size:10px;color:var(--navy2);font-weight:700;margin-left:4px}
 .sb-foot{border-top:1px solid var(--line);padding:8px 14px;font-size:10px;color:var(--muted);background:#fafbfc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;flex-shrink:0}
 .sb-foot a{color:var(--navy2);text-decoration:none}
-#toggleSidebar{position:absolute;top:12px;left:12px;z-index:800;background:#fff;border:none;border-radius:8px;width:36px;height:36px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:16px}
+
+/* ---- MOVED DOWN: toggle sidebar + basemap ---- */
+#toggleSidebar{
+  position:absolute;
+  top:64px;              /* was 12px — now sits below the sidebar header */
+  left:12px;
+  z-index:800;
+  background:#fff;
+  border:none;
+  border-radius:8px;
+  width:36px;
+  height:36px;
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(0,0,0,.2);
+  font-size:16px;
+}
 #toggleSidebar:hover{background:#f1f5f9}
 #basemapToggle{
   position:absolute;
-  top:12px;
+  top:64px;              /* was 12px — aligned with toggle */
   right:12px;
   z-index:800;
   background:#fff;
@@ -163,7 +178,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
   .form-grid{grid-template-columns:1fr}
   .fab-stack{bottom:16px;right:10px}
   #menuPanel.open{max-height:50vh}
-  #basemapToggle{top:10px;right:10px;padding:8px 10px;font-size:11.5px}
+  #toggleSidebar{ top:56px; }
+  #basemapToggle{ top:56px; right:10px; padding:8px 10px; font-size:11.5px; }
 }
 </style>
 </head>
@@ -505,6 +521,47 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 
 <div class="toast" id="toast"></div>
 
+<!-- ============================================================
+     FIREBASE SDK v10 (module) — loads Firebase, exposes window.FB
+     No UI uses it yet. Map continues to work from localStorage.
+     ============================================================ -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
+           GoogleAuthProvider, signInWithPopup }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, getDoc, collection, onSnapshot, getDocs,
+           setDoc, updateDoc, deleteDoc, query, orderBy, where }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD6FxOjlDz_2H2PtpWHc1cAoE1uniHITuQ",
+    authDomain: "property-databhub-gh.firebaseapp.com",
+    databaseURL: "https://property-databhub-gh-default-rtdb.firebaseio.com",
+    projectId: "property-databhub-gh",
+    storageBucket: "property-databhub-gh.firebasestorage.app",
+    messagingSenderId: "359590003059",
+    appId: "1:359590003059:web:53b588328ce644613d8506",
+    measurementId: "G-RVE0K82DJN"
+  };
+
+  const app  = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  // Expose to the classic script so future features can use it
+  window.FB = {
+    app, auth, db,
+    onAuthStateChanged, signInWithEmailAndPassword, signOut,
+    GoogleAuthProvider, signInWithPopup,
+    doc, getDoc, collection, onSnapshot, getDocs,
+    setDoc, updateDoc, deleteDoc, query, orderBy, where
+  };
+
+  console.log('🔥 Firebase loaded — project:', firebaseConfig.projectId);
+  window.dispatchEvent(new Event('fb-ready'));
+</script>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const LS_KEY = 'gh_market_v1';
@@ -722,7 +779,6 @@ function toggleBasemap(){
 }
 
 function updateBasemapButton(){
-  // Corner pill
   const btn = document.getElementById('basemapToggle');
   const label = document.getElementById('basemapLabel');
   if(btn && label){
@@ -734,7 +790,6 @@ function updateBasemapButton(){
       btn.title = 'Switch to street map';
     }
   }
-  // FAB button
   const fabBtn = document.getElementById('fabSatBtn');
   const fabLabel = document.getElementById('fabSatLabel');
   if(fabBtn && fabLabel){
