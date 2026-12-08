@@ -57,10 +57,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .sb-foot{border-top:1px solid var(--line);padding:8px 14px;font-size:10px;color:var(--muted);background:#fafbfc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;flex-shrink:0}
 .sb-foot a{color:var(--navy2);text-decoration:none}
 
-/* ---- MOVED DOWN: toggle sidebar + basemap ---- */
+/* Toggle buttons moved down */
 #toggleSidebar{
   position:absolute;
-  top:64px;              /* was 12px — now sits below the sidebar header */
+  top:64px;
   left:12px;
   z-index:800;
   background:#fff;
@@ -75,7 +75,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 #toggleSidebar:hover{background:#f1f5f9}
 #basemapToggle{
   position:absolute;
-  top:64px;              /* was 12px — aligned with toggle */
+  top:64px;
   right:12px;
   z-index:800;
   background:#fff;
@@ -169,7 +169,20 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .fx-banner .refresh:hover{background:#dbeafe}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;z-index:10000;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center}
 .toast.show{opacity:1}
-@media print{ #sidebar,#toggleSidebar,#basemapToggle,.fab-stack,.adding-banner,.toast,.overlay{display:none!important} #mapWrap{position:static;height:100vh} #map{height:100vh!important} }
+
+/* AUTH BOX */
+#authBox{padding:8px 12px;border-top:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.15);margin-top:8px}
+#authBox .auth-email{font-size:11px;color:#c9d6e4;display:block;margin-bottom:6px;word-break:break-all}
+#authBox .auth-email b{color:#7ee2a8}
+#authBox .auth-hint{font-size:10px;color:#8fa3b8;display:block;margin-top:6px;line-height:1.3}
+.auth-btn{background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:6px;padding:8px 12px;font-size:12.5px;cursor:pointer;font-weight:600;width:100%;display:flex;align-items:center;justify-content:center;gap:8px}
+.auth-btn:hover{background:rgba(255,255,255,.25)}
+.auth-btn.google{background:#fff;color:#3c4043;padding:9px 12px}
+.auth-btn.google:hover{background:#f1f3f4}
+
+[data-requires-admin]{transition:opacity .15s}
+
+@media print{ #sidebar,#toggleSidebar,#basemapToggle,.fab-stack,.adding-banner,.toast,.overlay,#authBox{display:none!important} #mapWrap{position:static;height:100vh} #map{height:100vh!important} }
 @media(max-width:640px){
   #app{flex-direction:column}
   #sidebar{width:100%;max-width:none;height:50vh;order:2;border-right:none;border-top:1px solid var(--line);box-shadow:0 -2px 12px rgba(0,0,0,.08)}
@@ -196,12 +209,13 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
         <button class="icon-btn" id="menuBtn" onclick="toggleMenu(event)" title="Menu">⋮</button>
         <button class="icon-btn" onclick="document.getElementById('sidebar').classList.toggle('collapsed')" title="Collapse">◀</button>
       </div>
+      <div id="authBox"></div>
     </div>
 
     <div id="menuPanel" role="menu">
       <div class="menu-section">
         <h4>Map</h4>
-        <button class="menu-item" onclick="closeMenu();openEdit(null)"><span class="mi-icon">➕</span><span class="mi-label">Add Property<span class="mi-hint">Create a new pin</span></span></button>
+        <button class="menu-item" onclick="closeMenu();openEdit(null)" data-requires-admin><span class="mi-icon">➕</span><span class="mi-label">Add Property<span class="mi-hint">Create a new pin</span></span></button>
         <button class="menu-item" onclick="closeMenu();toggleBasemap()"><span class="mi-icon">🛰️</span><span class="mi-label">Toggle Satellite View<span class="mi-hint">Switch between street and aerial</span></span></button>
         <button class="menu-item" onclick="closeMenu();copyMap()"><span class="mi-icon">📋</span><span class="mi-label">Copy Map<span class="mi-hint">Shareable link with data</span></span></button>
         <button class="menu-item" onclick="closeMenu();embedMap()"><span class="mi-icon">🔗</span><span class="mi-label">Embed on Website<span class="mi-hint">Copy iframe snippet</span></span></button>
@@ -221,8 +235,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
       <div class="menu-section">
         <h4>Data</h4>
         <button class="menu-item" onclick="closeMenu();exportJSON()"><span class="mi-icon">💾</span><span class="mi-label">Backup (JSON)<span class="mi-hint">Full database snapshot</span></span></button>
-        <button class="menu-item" onclick="closeMenu();importJSON()"><span class="mi-icon">📥</span><span class="mi-label">Restore (JSON)<span class="mi-hint">Load a backup</span></span></button>
-        <button class="menu-item danger" onclick="closeMenu();clearAll()"><span class="mi-icon">🗑</span><span class="mi-label">Clear All Data<span class="mi-hint">Cannot be undone</span></span></button>
+        <button class="menu-item" onclick="closeMenu();importJSON()" data-requires-admin><span class="mi-icon">📥</span><span class="mi-label">Restore (JSON)<span class="mi-hint">Load a backup</span></span></button>
+        <button class="menu-item danger" onclick="closeMenu();clearAll()" data-requires-admin><span class="mi-icon">🗑</span><span class="mi-label">Clear All Data<span class="mi-hint">Cannot be undone</span></span></button>
       </div>
     </div>
 
@@ -267,7 +281,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
     </button>
     <div class="adding-banner">Click on the map to place the property pin</div>
     <div class="fab-stack">
-      <div class="fab-wrap"><span class="fab-label">Add Property</span><button class="fab primary" onclick="toggleAddPin()" title="Add Property">➕</button></div>
+      <div class="fab-wrap" data-requires-admin><span class="fab-label">Add Property</span><button class="fab primary" onclick="toggleAddPin()" title="Add Property">➕</button></div>
       <div class="fab-wrap"><span class="fab-label">My Location</span><button class="fab" onclick="useMyLocation()" title="My location">📍</button></div>
       <div class="fab-wrap"><span class="fab-label">Fit All Pins</span><button class="fab" onclick="fitAll()" title="Fit all">🎯</button></div>
       <div class="fab-wrap"><span class="fab-label" id="fabSatLabel">Satellite View</span><button class="fab" id="fabSatBtn" onclick="toggleBasemap()" title="Toggle satellite view">🛰️</button></div>
@@ -282,15 +296,15 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
     <div class="card-head">
       <div class="ttl" id="inspTitle">Property</div>
       <div class="actions">
-        <button onclick="editCurrent()" title="Edit">✏️</button>
+        <button onclick="editCurrent()" title="Edit" data-requires-admin>✏️</button>
         <button onclick="externalCurrent()" title="Open in Maps">↗️</button>
-        <button class="del" onclick="deleteCurrent()" title="Delete">🗑️</button>
+        <button class="del" onclick="deleteCurrent()" title="Delete" data-requires-admin>🗑️</button>
         <button onclick="closeInspector()" title="Close">✕</button>
       </div>
     </div>
     <div class="card-body" id="inspBody"></div>
     <div class="card-foot">
-      <button class="b-navy" onclick="editCurrent()">Edit Property</button>
+      <button class="b-navy" onclick="editCurrent()" data-requires-admin>Edit Property</button>
       <button class="b-grey" onclick="closeInspector()">Close</button>
     </div>
   </div>
@@ -522,8 +536,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 <div class="toast" id="toast"></div>
 
 <!-- ============================================================
-     FIREBASE SDK v10 (module) — loads Firebase, exposes window.FB
-     No UI uses it yet. Map continues to work from localStorage.
+     FIREBASE SDK v10 — loads Firebase, exposes window.FB
      ============================================================ -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -549,7 +562,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
   const auth = getAuth(app);
   const db   = getFirestore(app);
 
-  // Expose to the classic script so future features can use it
   window.FB = {
     app, auth, db,
     onAuthStateChanged, signInWithEmailAndPassword, signOut,
@@ -585,6 +597,10 @@ const FX_API = 'https://fx-api.fluentax.com/v1/Banks/GHCB/DailyRates/Latest?curr
 const FX_DEFAULT = { USD: 0.065, EUR: 0.060, GBP: 0.051, fetchedAt: null, source: 'default' };
 let fxRates = JSON.parse(localStorage.getItem(LS_FX) || 'null') || {...FX_DEFAULT};
 let suppressAmountSync = false;
+
+/* ---- AUTH STATE ---- */
+let currentUser = null;
+let isAdmin = false;
 
 const GH_LOCS = {
   "Greater Accra": {
@@ -806,6 +822,7 @@ function updateBasemapButton(){
 }
 
 function toggleAddPin(force){
+  if (!isAdmin) { toast('Admin sign-in required to add properties'); return; }
   addingMode = (typeof force === 'boolean') ? force : !addingMode;
   document.body.classList.toggle('adding-mode', addingMode);
   if(addingMode) toast('Click on the map to place the pin');
@@ -860,6 +877,7 @@ function refresh(){
   });
   renderLegends();
   renderStats(visible);
+  updatePermissions();
 }
 function renderLegends(){
   const txCounts={Sale:0,Rental:0};
@@ -936,11 +954,13 @@ function openInspector(id){
   }
   document.getElementById('inspBody').innerHTML = html;
   document.getElementById('inspector').classList.add('open');
+  updatePermissions();
 }
 function closeInspector(){ document.getElementById('inspector').classList.remove('open'); currentId=null; }
 function editCurrent(){ const p=props.find(x=>x.id===currentId); if(p){closeInspector(); openEdit(p);} }
 function externalCurrent(){ const p=props.find(x=>x.id===currentId); if(p&&p.lat!=null) window.open(`https://www.google.com/maps?q=${p.lat},${p.lng}`,'_blank','noopener'); }
 function deleteCurrent(){
+  if (!isAdmin) { toast('Admin sign-in required to delete'); return; }
   if(!currentId||!confirm('Delete this property?')) return;
   props=props.filter(p=>p.id!==currentId); save(); closeInspector(); refresh(); toast('Deleted');
 }
@@ -1167,6 +1187,7 @@ function onTxTypeChange(){
 
 /* ---- EDITOR ---- */
 function openEdit(p, pinLatLng){
+  if (!isAdmin) { toast('Admin sign-in required to add/edit'); return; }
   document.getElementById('editTitle').textContent = p ? 'Edit Property' : 'Add Property';
   const f = id => document.getElementById(id);
   f('eName').value=p?.name||'';
@@ -1256,6 +1277,7 @@ function intInRange(el, min, max, label, errs){
 }
 
 function saveEditor(){
+  if (!isAdmin) { toast('Admin sign-in required to save'); return; }
   const f = id => document.getElementById(id).value.trim();
   const errs = [];
   document.querySelectorAll('#editor .err').forEach(e=>e.classList.remove('show'));
@@ -1550,6 +1572,7 @@ function sanitizeImportedRecord(raw){
 }
 
 function importJSON(){
+  if (!isAdmin) { toast('Admin sign-in required'); return; }
   const input = document.createElement('input');
   input.type='file'; input.accept='.json,application/json';
   input.onchange = e=>{
@@ -1595,6 +1618,7 @@ function embedMap(){
 }
 function printMap(){ window.print(); }
 function clearAll(){
+  if (!isAdmin) { toast('Admin sign-in required'); return; }
   if(!confirm('Delete ALL properties? This cannot be undone.')) return;
   if(!confirm('Are you absolutely sure? All data will be lost.')) return;
   props = []; save(); refresh(); toast('All data cleared');
@@ -1609,11 +1633,89 @@ function downloadBlob(data, filename, mime){
 function escapeHtml(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tid); t._tid=setTimeout(()=>t.classList.remove('show'),3200); }
 
+/* ---- AUTH / PERMISSIONS ---- */
+window.addEventListener('fb-ready', () => {
+  const { auth, onAuthStateChanged, db, doc, getDoc } = window.FB;
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user || null;
+    isAdmin = false;
+
+    if (user) {
+      try {
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        if (snap.exists()) {
+          isAdmin = snap.data().role === 'admin';
+        }
+      } catch (e) {
+        console.warn('Role lookup failed:', e);
+      }
+    }
+    updateAuthUI();
+    updatePermissions();
+    refresh();
+  });
+});
+
+function updateAuthUI() {
+  const box = document.getElementById('authBox');
+  if (!box) return;
+  if (currentUser) {
+    const badge = isAdmin ? ' <b>· ADMIN</b>' : ' <span style="color:#8fa3b8">· viewer</span>';
+    box.innerHTML = `
+      <div class="auth-email">${escapeHtml(currentUser.email || currentUser.displayName || 'user')}${badge}</div>
+      <button class="auth-btn" onclick="doSignOut()">Sign out</button>
+    `;
+  } else {
+    box.innerHTML = `
+      <button class="auth-btn google" onclick="signInWithGoogle()">
+        <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        Sign in with Google
+      </button>
+      <span class="auth-hint">Viewers can browse the map. Sign in to manage properties.</span>
+    `;
+  }
+}
+
+function updatePermissions() {
+  document.querySelectorAll('[data-requires-admin]').forEach(el => {
+    el.style.display = isAdmin ? '' : 'none';
+  });
+}
+
+window.signInWithGoogle = function() {
+  if (!window.FB) { toast('Firebase still loading — try again in a second'); return; }
+  const provider = new window.FB.GoogleAuthProvider();
+  window.FB.signInWithPopup(window.FB.auth, provider)
+    .then((res) => {
+      toast('Welcome, ' + (res.user.displayName || res.user.email));
+    })
+    .catch(err => {
+      console.error('[sign-in]', err.code, err.message);
+      const map = {
+        'auth/popup-closed-by-user': 'Sign-in cancelled',
+        'auth/popup-blocked': 'Popup blocked — allow popups for this site',
+        'auth/operation-not-allowed': '⚠️ Google provider not enabled. Firebase Console → Authentication → Sign-in method → Google → Enable.',
+        'auth/unauthorized-domain': '⚠️ Domain not authorized. Firebase Console → Authentication → Settings → Authorized domains → add localhost.',
+        'auth/api-key-not-valid': '⚠️ API key revoked. Check firebaseConfig.',
+        'auth/invalid-api-key': '⚠️ Invalid API key.'
+      };
+      toast(map[err.code] || ('Sign-in failed: ' + err.message));
+    });
+};
+
+window.doSignOut = function() {
+  window.FB.signOut(window.FB.auth).then(() => toast('Signed out'));
+};
+
 /* BOOT */
 load();
 initMap();
 refresh();
 fetchFxRate(false);
+updateAuthUI();
+updatePermissions();
+
 if(location.hash.startsWith('#map=') || location.hash.startsWith('#data=')){
   try{
     const raw = location.hash.slice(location.hash.indexOf('=')+1);
