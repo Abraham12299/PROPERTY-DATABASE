@@ -56,43 +56,9 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .legend-item .clear{font-size:10px;color:var(--navy2);font-weight:700;margin-left:4px}
 .sb-foot{border-top:1px solid var(--line);padding:8px 14px;font-size:10px;color:var(--muted);background:#fafbfc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;flex-shrink:0}
 .sb-foot a{color:var(--navy2);text-decoration:none}
-
-/* Toggle buttons moved down */
-#toggleSidebar{
-  position:absolute;
-  top:64px;
-  left:12px;
-  z-index:800;
-  background:#fff;
-  border:none;
-  border-radius:8px;
-  width:36px;
-  height:36px;
-  cursor:pointer;
-  box-shadow:0 2px 8px rgba(0,0,0,.2);
-  font-size:16px;
-}
+#toggleSidebar{position:absolute;top:64px;left:12px;z-index:800;background:#fff;border:none;border-radius:8px;width:36px;height:36px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:16px}
 #toggleSidebar:hover{background:#f1f5f9}
-#basemapToggle{
-  position:absolute;
-  top:64px;
-  right:12px;
-  z-index:800;
-  background:#fff;
-  border:none;
-  border-radius:8px;
-  padding:9px 14px;
-  cursor:pointer;
-  box-shadow:0 2px 8px rgba(0,0,0,.2);
-  font-size:12.5px;
-  font-weight:600;
-  color:var(--navy);
-  display:flex;
-  align-items:center;
-  gap:6px;
-  font-family:inherit;
-  white-space:nowrap;
-}
+#basemapToggle{position:absolute;top:64px;right:12px;z-index:800;background:#fff;border:none;border-radius:8px;padding:9px 14px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2);font-size:12.5px;font-weight:600;color:var(--navy);display:flex;align-items:center;gap:6px;font-family:inherit;white-space:nowrap}
 #basemapToggle:hover{background:#f1f5f9}
 .adding-mode #map{cursor:crosshair}
 .adding-banner{position:absolute;top:56px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 16px;border-radius:24px;font-size:12px;z-index:800;display:none;box-shadow:0 2px 12px rgba(0,0,0,.3)}
@@ -129,6 +95,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .b-green{background:var(--green);color:#fff}
 .b-navy{background:var(--navy);color:#fff}
 .b-grey{background:#e5e7eb;color:#111}
+.b-red{background:var(--red);color:#fff}
 .b-green:disabled{opacity:.45;cursor:not-allowed}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form-grid .full{grid-column:1/-1}
@@ -169,8 +136,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .fx-banner .refresh:hover{background:#dbeafe}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:24px;font-size:13px;z-index:10000;opacity:0;transition:.3s;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center}
 .toast.show{opacity:1}
-
-/* AUTH BOX */
 #authBox{padding:8px 12px;border-top:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.15);margin-top:8px}
 #authBox .auth-email{font-size:11px;color:#c9d6e4;display:block;margin-bottom:6px;word-break:break-all}
 #authBox .auth-email b{color:#7ee2a8}
@@ -179,9 +144,10 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 .auth-btn:hover{background:rgba(255,255,255,.25)}
 .auth-btn.google{background:#fff;color:#3c4043;padding:9px 12px}
 .auth-btn.google:hover{background:#f1f3f4}
-
-[data-requires-admin]{transition:opacity .15s}
-
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;margin-left:4px}
+.badge.admin{background:#e6f4ea;color:#0d652d}
+.badge.editor{background:#fef7e0;color:#b06000}
+.badge.viewer{background:#eef1f4;color:#666}
 @media print{ #sidebar,#toggleSidebar,#basemapToggle,.fab-stack,.adding-banner,.toast,.overlay,#authBox{display:none!important} #mapWrap{position:static;height:100vh} #map{height:100vh!important} }
 @media(max-width:640px){
   #app{flex-direction:column}
@@ -215,7 +181,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
     <div id="menuPanel" role="menu">
       <div class="menu-section">
         <h4>Map</h4>
-        <button class="menu-item" onclick="closeMenu();openEdit(null)" data-requires-admin><span class="mi-icon">➕</span><span class="mi-label">Add Property<span class="mi-hint">Create a new pin</span></span></button>
+        <button class="menu-item" onclick="closeMenu();openEdit(null)" data-requires-edit><span class="mi-icon">➕</span><span class="mi-label">Add Property<span class="mi-hint">Create a new pin</span></span></button>
         <button class="menu-item" onclick="closeMenu();toggleBasemap()"><span class="mi-icon">🛰️</span><span class="mi-label">Toggle Satellite View<span class="mi-hint">Switch between street and aerial</span></span></button>
         <button class="menu-item" onclick="closeMenu();copyMap()"><span class="mi-icon">📋</span><span class="mi-label">Copy Map<span class="mi-hint">Shareable link with data</span></span></button>
         <button class="menu-item" onclick="closeMenu();embedMap()"><span class="mi-icon">🔗</span><span class="mi-label">Embed on Website<span class="mi-hint">Copy iframe snippet</span></span></button>
@@ -233,10 +199,14 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
         <button class="menu-item" onclick="closeMenu();openMyMapsImport()"><span class="mi-icon">🗺</span><span class="mi-label">Import to My Maps<span class="mi-hint">Opens My Maps to upload</span></span></button>
       </div>
       <div class="menu-section">
-        <h4>Data</h4>
-        <button class="menu-item" onclick="closeMenu();exportJSON()"><span class="mi-icon">💾</span><span class="mi-label">Backup (JSON)<span class="mi-hint">Full database snapshot</span></span></button>
-        <button class="menu-item" onclick="closeMenu();importJSON()" data-requires-admin><span class="mi-icon">📥</span><span class="mi-label">Restore (JSON)<span class="mi-hint">Load a backup</span></span></button>
+        <h4>Admin</h4>
+        <button class="menu-item" onclick="closeMenu();openManageUsers()" data-requires-admin><span class="mi-icon">👥</span><span class="mi-label">Manage Users<span class="mi-hint">Promote viewers to editors</span></span></button>
+        <button class="menu-item" onclick="closeMenu();importJSON()" data-requires-admin><span class="mi-icon">📥</span><span class="mi-label">Restore (JSON)<span class="mi-hint">Load a backup to Firestore</span></span></button>
         <button class="menu-item danger" onclick="closeMenu();clearAll()" data-requires-admin><span class="mi-icon">🗑</span><span class="mi-label">Clear All Data<span class="mi-hint">Cannot be undone</span></span></button>
+      </div>
+      <div class="menu-section">
+        <h4>Data</h4>
+        <button class="menu-item" onclick="closeMenu();exportJSON()"><span class="mi-icon">💾</span><span class="mi-label">Backup (JSON)<span class="mi-hint">Download all properties</span></span></button>
       </div>
     </div>
 
@@ -281,7 +251,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
     </button>
     <div class="adding-banner">Click on the map to place the property pin</div>
     <div class="fab-stack">
-      <div class="fab-wrap" data-requires-admin><span class="fab-label">Add Property</span><button class="fab primary" onclick="toggleAddPin()" title="Add Property">➕</button></div>
+      <div class="fab-wrap" data-requires-edit><span class="fab-label">Add Property</span><button class="fab primary" onclick="toggleAddPin()" title="Add Property">➕</button></div>
       <div class="fab-wrap"><span class="fab-label">My Location</span><button class="fab" onclick="useMyLocation()" title="My location">📍</button></div>
       <div class="fab-wrap"><span class="fab-label">Fit All Pins</span><button class="fab" onclick="fitAll()" title="Fit all">🎯</button></div>
       <div class="fab-wrap"><span class="fab-label" id="fabSatLabel">Satellite View</span><button class="fab" id="fabSatBtn" onclick="toggleBasemap()" title="Toggle satellite view">🛰️</button></div>
@@ -296,7 +266,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
     <div class="card-head">
       <div class="ttl" id="inspTitle">Property</div>
       <div class="actions">
-        <button onclick="editCurrent()" title="Edit" data-requires-admin>✏️</button>
+        <button onclick="editCurrent()" title="Edit" data-requires-edit>✏️</button>
         <button onclick="externalCurrent()" title="Open in Maps">↗️</button>
         <button class="del" onclick="deleteCurrent()" title="Delete" data-requires-admin>🗑️</button>
         <button onclick="closeInspector()" title="Close">✕</button>
@@ -304,7 +274,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
     </div>
     <div class="card-body" id="inspBody"></div>
     <div class="card-foot">
-      <button class="b-navy" onclick="editCurrent()" data-requires-admin>Edit Property</button>
+      <button class="b-navy" onclick="editCurrent()" data-requires-edit>Edit Property</button>
       <button class="b-grey" onclick="closeInspector()">Close</button>
     </div>
   </div>
@@ -533,18 +503,29 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
   </div>
 </div>
 
+<!-- MANAGE USERS -->
+<div class="overlay" id="manageUsersModal" onclick="if(event.target===this)closeManageUsers()">
+  <div class="card" onclick="event.stopPropagation()">
+    <div class="card-head">
+      <div class="ttl">👥 Manage Users</div>
+      <div class="actions"><button onclick="closeManageUsers()">✕</button></div>
+    </div>
+    <div class="card-body" id="manageUsersBody"></div>
+    <div class="card-foot">
+      <button class="b-grey" onclick="closeManageUsers()">Close</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
-<!-- ============================================================
-     FIREBASE SDK v10 — loads Firebase, exposes window.FB
-     ============================================================ -->
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
            GoogleAuthProvider, signInWithPopup }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import { getFirestore, doc, getDoc, collection, onSnapshot, getDocs,
-           setDoc, updateDoc, deleteDoc, query, orderBy, where }
+           setDoc, updateDoc, deleteDoc, query, orderBy }
     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
@@ -567,7 +548,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
     onAuthStateChanged, signInWithEmailAndPassword, signOut,
     GoogleAuthProvider, signInWithPopup,
     doc, getDoc, collection, onSnapshot, getDocs,
-    setDoc, updateDoc, deleteDoc, query, orderBy, where
+    setDoc, updateDoc, deleteDoc, query, orderBy
   };
 
   console.log('🔥 Firebase loaded — project:', firebaseConfig.projectId);
@@ -576,7 +557,6 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:#111}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-const LS_KEY = 'gh_market_v1';
 const LS_LOCS = 'gh_locs_v1';
 const LS_FX = 'gh_fx_v1';
 const REGIONS = ["Greater Accra","Ashanti","Western","Central","Eastern","Volta","Northern","Upper East","Upper West","Bono","Bono East","Ahafo","Western North","Oti","Savannah","North East"];
@@ -584,23 +564,20 @@ const TX_COLORS = { Sale:'#0f9d8f', Rental:'#1a4d8f' };
 const REGION_PALETTE = ['#e8710a','#7b1fa2','#0288d1','#388e3c','#c2185b','#f9a825','#5d4037','#455a64','#00796b','#8e24aa','#d32f2f','#1976d2','#689f38','#f57c00','#303f9f','#afb42b'];
 const ACRE_TO_SQM = 4046.86;
 
-const ALLOWED_FIELDS = [
-  'name','developer','type','resSub','comSub',
-  'region','city','area','street','gps','lat','lng',
-  'bed','bath','wash','floors','floorArea','land','landSqm',
-  'txType','txDate','term','termUnit','interest','titleStatus','arms',
-  'amount','amountUsd','desc','source','dataType'
-];
-const NEVER_USER_SETTABLE = ['id','role','isAdmin','plan','ownerId','createdAt','updatedAt'];
-
 const FX_API = 'https://fx-api.fluentax.com/v1/Banks/GHCB/DailyRates/Latest?currencies=USD&currencies=EUR&currencies=GBP';
 const FX_DEFAULT = { USD: 0.065, EUR: 0.060, GBP: 0.051, fetchedAt: null, source: 'default' };
 let fxRates = JSON.parse(localStorage.getItem(LS_FX) || 'null') || {...FX_DEFAULT};
 let suppressAmountSync = false;
 
-/* ---- AUTH STATE ---- */
+/* AUTH */
 let currentUser = null;
 let isAdmin = false;
+let isEditor = false;
+let unsubProps = null;
+let seedAttempted = false;
+let saving = false;
+
+function canEdit() { return isAdmin || isEditor; }
 
 const GH_LOCS = {
   "Greater Accra": {
@@ -666,11 +643,8 @@ let pendingPin = null;
 let currentType = '';
 let currentStep = 1;
 
-/* ---- MENU ---- */
-function toggleMenu(e){
-  if(e) e.stopPropagation();
-  document.getElementById('menuPanel').classList.toggle('open');
-}
+/* MENU */
+function toggleMenu(e){ if(e) e.stopPropagation(); document.getElementById('menuPanel').classList.toggle('open'); }
 function closeMenu(){ document.getElementById('menuPanel').classList.remove('open'); }
 function openMenuFromFab(e){
   if(e) e.stopPropagation();
@@ -684,23 +658,7 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeMenu(); });
 
-/* ---- STORAGE ---- */
-function load(){
-  try{ props = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }catch(e){ props = []; }
-  if(!props.length) seed();
-}
-function save(){ localStorage.setItem(LS_KEY, JSON.stringify(props)); }
-function seed(){
-  const now = new Date().toISOString();
-  props = [
-    {id:'seed_1',name:'Undeveloped Land in Ashalaja',developer:'Private Owner',type:'Residential',resSub:'',comSub:'',region:'Greater Accra',city:'Accra',area:'Ashalaja',street:'Ashalaja Road',gps:'',lat:5.6576954,lng:-0.3644445,bed:null,bath:null,wash:null,floors:null,floorArea:null,land:1.02,landSqm:4127.78,txType:'Sale',txDate:'2025-11-15',term:null,termUnit:'years',interest:'Freehold',titleStatus:'Unregistered',arms:'Yes',amount:152000,amountUsd:9880,desc:'Undeveloped land for residential development.',source:'Lands Commission',dataType:'Actual Transaction',createdAt:now,updatedAt:now},
-    {id:'seed_2',name:'Sunset Villa',developer:'Gold Fields Estates Ltd',type:'Residential',resSub:'Detached',comSub:'',region:'Greater Accra',city:'Accra',area:'Kanda',street:'Kanda Highway',gps:'GA-123-4567',lat:5.587,lng:-0.178,bed:4,bath:3,wash:2,floors:2,floorArea:250,land:0.5,landSqm:2023.43,txType:'Rental',txDate:'2025-10-02',term:45,termUnit:'years',interest:'Leasehold',titleStatus:'Registered',arms:'Yes',amount:8500,amountUsd:552.5,desc:'4-bedroom detached house in Kanda.',source:'Real Estate Broker',dataType:'Asking Price',createdAt:now,updatedAt:now},
-    {id:'seed_3',name:'Adum Office Complex',developer:'Ashanti Realty',type:'Commercial',resSub:'',comSub:'Office',region:'Ashanti',city:'Kumasi',area:'Adum',street:'Prempeh II Street',gps:'AK-456-7890',lat:6.688,lng:-1.624,bed:null,bath:null,wash:3,floors:3,floorArea:800,land:0.8,landSqm:3237.49,txType:'Sale',txDate:'2025-09-20',term:null,termUnit:'years',interest:'Freehold',titleStatus:'Registered',arms:'No',amount:2400000,amountUsd:156000,desc:'Commercial office complex in Adum.',source:'Valuation Firm',dataType:'Actual Transaction',createdAt:now,updatedAt:now}
-  ];
-  save();
-}
-
-/* ---- FX ---- */
+/* FX */
 async function fetchFxRate(force){
   const rateEl = document.getElementById('fxRate');
   if(rateEl) rateEl.textContent = 'loading…';
@@ -753,20 +711,11 @@ function onAmountInput(which){
   suppressAmountSync = false;
 }
 
-/* ---- MAP + BASEMAP TOGGLE ---- */
+/* MAP */
 const TILE_LAYERS = {
-  street: {
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 19
-  },
-  satellite: {
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    attribution: '&copy; Esri, Maxar, Earthstar Geographics',
-    maxZoom: 19
-  }
+  street: { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 },
+  satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri, Maxar, Earthstar Geographics', maxZoom: 19 }
 };
-
 function initMap(){
   map = L.map('map').setView([5.6037,-0.1870], 11);
   setBasemap('street');
@@ -778,51 +727,30 @@ function initMap(){
     openEdit(null, pendingPin);
   });
 }
-
 function setBasemap(type){
   if(baseLayer) map.removeLayer(baseLayer);
   const cfg = TILE_LAYERS[type];
-  baseLayer = L.tileLayer(cfg.url, {
-    attribution: cfg.attribution,
-    maxZoom: cfg.maxZoom
-  }).addTo(map);
+  baseLayer = L.tileLayer(cfg.url, { attribution: cfg.attribution, maxZoom: cfg.maxZoom }).addTo(map);
   baseLayerType = type;
   updateBasemapButton();
 }
-
-function toggleBasemap(){
-  setBasemap(baseLayerType === 'street' ? 'satellite' : 'street');
-}
-
+function toggleBasemap(){ setBasemap(baseLayerType === 'street' ? 'satellite' : 'street'); }
 function updateBasemapButton(){
   const btn = document.getElementById('basemapToggle');
   const label = document.getElementById('basemapLabel');
   if(btn && label){
-    if(baseLayerType === 'street'){
-      label.textContent = '🛰️ Satellite';
-      btn.title = 'Switch to satellite view';
-    } else {
-      label.textContent = '🗺️ Street';
-      btn.title = 'Switch to street map';
-    }
+    if(baseLayerType === 'street'){ label.textContent = '🛰️ Satellite'; btn.title = 'Switch to satellite view'; }
+    else { label.textContent = '🗺️ Street'; btn.title = 'Switch to street map'; }
   }
   const fabBtn = document.getElementById('fabSatBtn');
   const fabLabel = document.getElementById('fabSatLabel');
   if(fabBtn && fabLabel){
-    if(baseLayerType === 'street'){
-      fabBtn.textContent = '🛰️';
-      fabBtn.title = 'Switch to satellite view';
-      fabLabel.textContent = 'Satellite View';
-    } else {
-      fabBtn.textContent = '🗺️';
-      fabBtn.title = 'Switch to street map';
-      fabLabel.textContent = 'Street View';
-    }
+    if(baseLayerType === 'street'){ fabBtn.textContent = '🛰️'; fabBtn.title = 'Switch to satellite view'; fabLabel.textContent = 'Satellite View'; }
+    else { fabBtn.textContent = '🗺️'; fabBtn.title = 'Switch to street map'; fabLabel.textContent = 'Street View'; }
   }
 }
-
 function toggleAddPin(force){
-  if (!isAdmin) { toast('Admin sign-in required to add properties'); return; }
+  if (!canEdit()) { toast(currentUser ? 'Editor or admin role required' : 'Sign in to add properties'); return; }
   addingMode = (typeof force === 'boolean') ? force : !addingMode;
   document.body.classList.toggle('adding-mode', addingMode);
   if(addingMode) toast('Click on the map to place the pin');
@@ -852,7 +780,7 @@ function useMyLocation(){
   }, ()=>toast('Could not get location'));
 }
 
-/* ---- FILTERS ---- */
+/* FILTERS */
 function getVisible(){
   const q = document.getElementById('searchBox').value.toLowerCase().trim();
   return props.filter(p=>{
@@ -866,6 +794,7 @@ function getVisible(){
   });
 }
 function refresh(){
+  if (!markerLayer) return;
   const visible = getVisible();
   markerLayer.clearLayers();
   visible.forEach(p=>{
@@ -904,45 +833,24 @@ function renderStats(visible){
 function toggleTx(tx){ filters.tx = filters.tx===tx?null:tx; refresh(); }
 function toggleRegion(r){ filters.region = filters.region===r?null:r; refresh(); }
 
-/* ---- INSPECTOR ---- */
-function fmtLand(p){
-  if(p.land==null) return null;
-  return `${p.land} acre (${p.landSqm? Number(p.landSqm).toFixed(2)+' sqm' : ''})`.trim();
-}
-function fmtFloorArea(p){
-  if(p.floorArea==null) return null;
-  return `${p.floorArea} sqm`;
-}
-function fmtTerm(p){
-  if(p.term==null) return null;
-  return `${p.term} ${p.termUnit||'years'}`;
-}
+/* INSPECTOR */
+function fmtLand(p){ if(p.land==null) return null; return `${p.land} acre (${p.landSqm? Number(p.landSqm).toFixed(2)+' sqm' : ''})`.trim(); }
+function fmtFloorArea(p){ if(p.floorArea==null) return null; return `${p.floorArea} sqm`; }
+function fmtTerm(p){ if(p.term==null) return null; return `${p.term} ${p.termUnit||'years'}`; }
 function openInspector(id){
   const p = props.find(x=>x.id===id); if(!p) return;
   currentId=id;
   document.getElementById('inspTitle').textContent = p.name||'Property';
   const sub = p.type==='Residential' ? p.resSub : p.comSub;
   const rows=[
-    ['Property Name',p.name],['Developer',p.developer],['Property Type',p.type],
-    ['Sub-Type',sub],
-    ['Property Region',p.region],['City / Town',p.city],['Neighbourhood',p.area],
-    ['Street Name',p.street],['Ghana Post GPS',p.gps],
+    ['Property Name',p.name],['Developer',p.developer],['Property Type',p.type],['Sub-Type',sub],
+    ['Property Region',p.region],['City / Town',p.city],['Neighbourhood',p.area],['Street Name',p.street],['Ghana Post GPS',p.gps],
     ['Longitude',p.lng!=null?p.lng.toFixed(7):null],['Latitude',p.lat!=null?p.lat.toFixed(7):null],
   ];
-  if(p.type==='Residential'){
-    rows.push(['Bedrooms',p.bed],['Bathrooms',p.bath],['Washrooms',p.wash],['Total Floors',p.floors]);
-  } else if(p.type==='Commercial'){
-    rows.push(['Washrooms',p.wash],['Total Floors',p.floors]);
-  }
+  if(p.type==='Residential'){ rows.push(['Bedrooms',p.bed],['Bathrooms',p.bath],['Washrooms',p.wash],['Total Floors',p.floors]); }
+  else if(p.type==='Commercial'){ rows.push(['Washrooms',p.wash],['Total Floors',p.floors]); }
   rows.push(['Floor Area',fmtFloorArea(p)],['Land Size',fmtLand(p)]);
-  rows.push(
-    ['Transaction Type',p.txType],['Unexpired Term',fmtTerm(p)],['Interest',p.interest],
-    ['Title Status',p.titleStatus],['Date of Transaction',p.txDate],
-    ['Arms Length Transaction',p.arms],
-    ['Amount (GHS)',p.amount!=null?Number(p.amount).toLocaleString():null],
-    ['Amount (USD)',p.amountUsd!=null?Number(p.amountUsd).toLocaleString():null],
-    ['Brief Property Description',p.desc],['Source of Data',p.source],['Data Type',p.dataType]
-  );
+  rows.push(['Transaction Type',p.txType],['Unexpired Term',fmtTerm(p)],['Interest',p.interest],['Title Status',p.titleStatus],['Date of Transaction',p.txDate],['Arms Length Transaction',p.arms],['Amount (GHS)',p.amount!=null?Number(p.amount).toLocaleString():null],['Amount (USD)',p.amountUsd!=null?Number(p.amountUsd).toLocaleString():null],['Brief Property Description',p.desc],['Source of Data',p.source],['Data Type',p.dataType]);
   let html='<table class="kv">';
   rows.forEach(([k,v])=>{
     const has = v!=null && String(v).trim()!=='';
@@ -959,13 +867,19 @@ function openInspector(id){
 function closeInspector(){ document.getElementById('inspector').classList.remove('open'); currentId=null; }
 function editCurrent(){ const p=props.find(x=>x.id===currentId); if(p){closeInspector(); openEdit(p);} }
 function externalCurrent(){ const p=props.find(x=>x.id===currentId); if(p&&p.lat!=null) window.open(`https://www.google.com/maps?q=${p.lat},${p.lng}`,'_blank','noopener'); }
-function deleteCurrent(){
-  if (!isAdmin) { toast('Admin sign-in required to delete'); return; }
+async function deleteCurrent(){
+  if (!isAdmin) { toast('Admin sign-in required'); return; }
   if(!currentId||!confirm('Delete this property?')) return;
-  props=props.filter(p=>p.id!==currentId); save(); closeInspector(); refresh(); toast('Deleted');
+  try {
+    await window.FB.deleteDoc(window.FB.doc(window.FB.db, 'properties', currentId));
+    closeInspector();
+    toast('Deleted');
+  } catch (e) {
+    toast('Delete failed: ' + e.message);
+  }
 }
 
-/* ---- AUTOCOMPLETE ---- */
+/* AUTOCOMPLETE */
 const PREFIX_LOOKUP = {
   'acc':['Accra','Achimota'],'kum':['Kumasi','Kumawu'],'leg':['Legon','East Legon','West Legon'],
   'kan':['Kanda'],'osu':['Osu'],'mad':['Madina'],'spin':['Spintex'],'tem':['Tema'],
@@ -1020,14 +934,8 @@ function fuzzyMatch(list, q){
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
   return scored.map(x=>x.item);
 }
-function suggestRegion(input){
-  const q = input.value.trim();
-  showSugg('suggRegion', fuzzyMatch(REGIONS, q), v=>{ input.value=v; onRegionPicked(v); });
-}
-function onRegionPicked(r){
-  const cur = document.getElementById('eRegion').value;
-  if(cur !== r){ document.getElementById('eCity').value=''; document.getElementById('eArea').value=''; document.getElementById('eStreet').value=''; }
-}
+function suggestRegion(input){ const q = input.value.trim(); showSugg('suggRegion', fuzzyMatch(REGIONS, q), v=>{ input.value=v; onRegionPicked(v); }); }
+function onRegionPicked(r){ const cur = document.getElementById('eRegion').value; if(cur !== r){ document.getElementById('eCity').value=''; document.getElementById('eArea').value=''; document.getElementById('eStreet').value=''; } }
 function suggestCity(input){
   const q = input.value.trim();
   const region = document.getElementById('eRegion').value.trim();
@@ -1040,10 +948,7 @@ function suggestCity(input){
     onCityPicked(v);
   }, q.length>=1?'+ Add New Town':'');
 }
-function onCityPicked(c){
-  const cur=document.getElementById('eCity').value;
-  if(cur!==c){ document.getElementById('eArea').value=''; document.getElementById('eStreet').value=''; }
-}
+function onCityPicked(c){ const cur=document.getElementById('eCity').value; if(cur!==c){ document.getElementById('eArea').value=''; document.getElementById('eStreet').value=''; } }
 function suggestArea(input){
   const q = input.value.trim();
   const region = document.getElementById('eRegion').value.trim();
@@ -1088,7 +993,7 @@ function onStreetPicked(s){
   if(coords && coords[0]!=null){ document.getElementById('eLat').value = coords[0].toFixed(6); document.getElementById('eLng').value = coords[1].toFixed(6); }
 }
 
-/* ---- GPS MASK ---- */
+/* GPS */
 function formatGps(input){
   let v = input.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
   let out = '';
@@ -1102,13 +1007,12 @@ function formatGps(input){
   else { hint.textContent = 'Incomplete — format AA-###-####'; hint.className='hint-line'; }
 }
 
-/* ---- LIVE UNIT HINTS ---- */
+/* HINTS */
 function updateFloorHint(){
   const v = parseFloat(document.getElementById('eFloorArea').value);
   const hint = document.getElementById('floorAreaHint');
   if(isNaN(v) || v<=0){ hint.textContent=''; hint.className='hint-line'; return; }
-  hint.textContent = `${v.toFixed(2)} sqm`;
-  hint.className = 'hint-line ok';
+  hint.textContent = `${v.toFixed(2)} sqm`; hint.className = 'hint-line ok';
 }
 function updateLandHints(){
   const r = parseFloat(document.getElementById('rLand').value);
@@ -1125,7 +1029,7 @@ document.addEventListener('input', e=>{
   if(e.target.id==='rLand' || e.target.id==='cLand') updateLandHints();
 });
 
-/* ---- WIZARD ---- */
+/* WIZARD */
 function showStep(n){
   currentStep = n;
   document.querySelectorAll('.wiz-step').forEach(el=>el.classList.remove('active'));
@@ -1138,7 +1042,6 @@ function showStep(n){
   if(n===3){
     if(currentType==='Residential') document.getElementById('wizStep3Res').classList.add('active');
     else if(currentType==='Commercial') document.getElementById('wizStep3Com').classList.add('active');
-    return;
   }
 }
 function pickType(t){
@@ -1167,61 +1070,36 @@ function wizNext(step){
     if(!currentType){ toast('Please select Residential or Commercial'); return; }
     showStep(2);
   } else if(step===2){
-    if(currentType==='Residential' && !document.getElementById('eResSub').value){
-      document.getElementById('errResSub').classList.add('show'); return;
-    }
-    if(currentType==='Commercial' && !document.getElementById('eComSub').value){
-      document.getElementById('errComSub').classList.add('show'); return;
-    }
+    if(currentType==='Residential' && !document.getElementById('eResSub').value){ document.getElementById('errResSub').classList.add('show'); return; }
+    if(currentType==='Commercial' && !document.getElementById('eComSub').value){ document.getElementById('errComSub').classList.add('show'); return; }
     showStep(3);
   }
 }
-function wizBack(step){
-  if(step===2) showStep(1);
-  else if(step===3) showStep(2);
-}
-function onTxTypeChange(){
-  const isSale = document.getElementById('eTxType').value === 'Sale';
-  document.getElementById('amountStar').style.display = isSale ? 'inline' : 'none';
-}
+function wizBack(step){ if(step===2) showStep(1); else if(step===3) showStep(2); }
+function onTxTypeChange(){ const isSale = document.getElementById('eTxType').value === 'Sale'; document.getElementById('amountStar').style.display = isSale ? 'inline' : 'none'; }
 
-/* ---- EDITOR ---- */
+/* EDITOR */
 function openEdit(p, pinLatLng){
-  if (!isAdmin) { toast('Admin sign-in required to add/edit'); return; }
+  if (!canEdit()) { toast(currentUser ? 'Editor or admin role required' : 'Sign in to add/edit'); return; }
   document.getElementById('editTitle').textContent = p ? 'Edit Property' : 'Add Property';
   const f = id => document.getElementById(id);
-  f('eName').value=p?.name||'';
-  f('eDev').value=p?.developer||'';
-  f('eRegion').value=p?.region||'';
-  f('eCity').value=p?.city||'';
-  f('eArea').value=p?.area||'';
-  f('eStreet').value=p?.street||'';
+  f('eName').value=p?.name||''; f('eDev').value=p?.developer||'';
+  f('eRegion').value=p?.region||''; f('eCity').value=p?.city||''; f('eArea').value=p?.area||''; f('eStreet').value=p?.street||'';
   f('eGps').value=p?.gps||'';
   f('eLat').value=(p?.lat ?? pinLatLng?.lat ?? '').toString();
   f('eLng').value=(p?.lng ?? pinLatLng?.lng ?? '').toString();
   f('eFloorArea').value=p?.floorArea??'';
-  f('eResSub').value=p?.resSub||'';
-  f('eComSub').value=p?.comSub||'';
-  f('eBed').value=p?.bed??'';
-  f('eBath').value=p?.bath??'';
-  f('eWash').value=p?.wash??'';
-  f('eFloors').value=p?.floors??'';
+  f('eResSub').value=p?.resSub||''; f('eComSub').value=p?.comSub||'';
+  f('eBed').value=p?.bed??''; f('eBath').value=p?.bath??''; f('eWash').value=p?.wash??''; f('eFloors').value=p?.floors??'';
   f('cWash').value=p?.type==='Commercial'?(p.wash??''):'';
   f('cFloors').value=p?.type==='Commercial'?(p.floors??''):'';
   f('cLand').value=p?.type==='Commercial'?(p.land??''):'';
   f('rLand').value=p?.type==='Residential'?(p.land??''):'';
-  f('eTxType').value=p?.txType||'Sale';
-  f('eTxDate').value=p?.txDate||'';
-  f('eTerm').value=p?.term??'';
-  f('eTermUnit').value=p?.termUnit||'years';
-  f('eInterest').value=p?.interest||'';
-  f('eTitleStatus').value=p?.titleStatus||'';
-  f('eArms').value=p?.arms||'';
-  f('eAmount').value=p?.amount??'';
-  f('eAmountUsd').value=p?.amountUsd??'';
-  f('eDesc').value=p?.desc||'';
-  f('eSource').value=p?.source||'';
-  f('eDataType').value=p?.dataType||'';
+  f('eTxType').value=p?.txType||'Sale'; f('eTxDate').value=p?.txDate||'';
+  f('eTerm').value=p?.term??''; f('eTermUnit').value=p?.termUnit||'years';
+  f('eInterest').value=p?.interest||''; f('eTitleStatus').value=p?.titleStatus||''; f('eArms').value=p?.arms||'';
+  f('eAmount').value=p?.amount??''; f('eAmountUsd').value=p?.amountUsd??'';
+  f('eDesc').value=p?.desc||''; f('eSource').value=p?.source||''; f('eDataType').value=p?.dataType||'';
   document.querySelectorAll('#editor .err').forEach(e=>e.classList.remove('show'));
   document.querySelectorAll('#editor .invalid').forEach(e=>e.classList.remove('invalid'));
   document.getElementById('editor').dataset.editId = p?.id||'';
@@ -1238,9 +1116,7 @@ function openEdit(p, pinLatLng){
       document.getElementById('wiz2NextCom').disabled = false;
       document.getElementById('comDetailsSub').textContent = `Commercial ${p.comSub}`;
       showStep(3);
-    } else {
-      showStep(2);
-    }
+    } else { showStep(2); }
   } else {
     document.getElementById('rcRes').classList.remove('selected');
     document.getElementById('rcCom').classList.remove('selected');
@@ -1248,7 +1124,6 @@ function openEdit(p, pinLatLng){
     document.getElementById('resLandWrapper').style.display = 'none';
     showStep(1);
   }
-
   onTxTypeChange();
   formatGps(document.getElementById('eGps'));
   updateFloorHint(); updateLandHints();
@@ -1261,11 +1136,7 @@ function closeEditor(){ document.getElementById('editor').classList.remove('open
 function numInRange(el, min, max, label, errs){
   if(el.value.trim()==='') return null;
   const v = Number(el.value);
-  if(isNaN(v) || v<min || v>max){
-    el.classList.add('invalid');
-    errs.push(`${label} must be between ${min} and ${max}`);
-    return undefined;
-  }
+  if(isNaN(v) || v<min || v>max){ el.classList.add('invalid'); errs.push(`${label} must be between ${min} and ${max}`); return undefined; }
   el.classList.remove('invalid');
   return v;
 }
@@ -1276,49 +1147,25 @@ function intInRange(el, min, max, label, errs){
   return v;
 }
 
-function saveEditor(){
-  if (!isAdmin) { toast('Admin sign-in required to save'); return; }
+async function saveEditor(){
+  if (saving) return;
+  if (!canEdit()) { toast('Editor or admin role required'); return; }
   const f = id => document.getElementById(id).value.trim();
   const errs = [];
   document.querySelectorAll('#editor .err').forEach(e=>e.classList.remove('show'));
   document.querySelectorAll('#editor .invalid').forEach(e=>e.classList.remove('invalid'));
 
-  if(!f('eName') || f('eName').length>120){
-    document.getElementById('eName').classList.add('invalid');
-    document.getElementById('errName').classList.add('show');
-    errs.push('Property Name is required (1–120 chars)');
-  }
-  if(!f('eRegion')){
-    document.getElementById('eRegion').classList.add('invalid');
-    document.getElementById('errRegion').classList.add('show');
-    errs.push('Region is required');
-  }
-  if(!f('eArea')){
-    document.getElementById('eArea').classList.add('invalid');
-    document.getElementById('errArea').classList.add('show');
-    errs.push('Area is required');
-  }
-  if(!currentType){
-    errs.push('Property Type is required (Residential or Commercial)');
-  }
+  if(!f('eName') || f('eName').length>120){ document.getElementById('eName').classList.add('invalid'); document.getElementById('errName').classList.add('show'); errs.push('Property Name is required (1–120 chars)'); }
+  if(!f('eRegion')){ document.getElementById('eRegion').classList.add('invalid'); document.getElementById('errRegion').classList.add('show'); errs.push('Region is required'); }
+  if(!f('eArea')){ document.getElementById('eArea').classList.add('invalid'); document.getElementById('errArea').classList.add('show'); errs.push('Area is required'); }
+  if(!currentType){ errs.push('Property Type is required'); }
 
-  const resSub = f('eResSub');
-  const comSub = f('eComSub');
-  if(currentType==='Residential' && !resSub){
-    document.getElementById('errResSub').classList.add('show');
-    errs.push('Residential Sub-Type is required');
-  }
-  if(currentType==='Commercial' && !comSub){
-    document.getElementById('errComSub').classList.add('show');
-    errs.push('Commercial Sub-Type is required');
-  }
+  const resSub = f('eResSub'); const comSub = f('eComSub');
+  if(currentType==='Residential' && !resSub){ document.getElementById('errResSub').classList.add('show'); errs.push('Residential Sub-Type is required'); }
+  if(currentType==='Commercial' && !comSub){ document.getElementById('errComSub').classList.add('show'); errs.push('Commercial Sub-Type is required'); }
 
   const floorArea = numInRange(document.getElementById('eFloorArea'), 1, 100000, 'Floor Area', errs);
-  if(floorArea===null){
-    document.getElementById('errFloorArea').classList.add('show');
-    document.getElementById('eFloorArea').classList.add('invalid');
-    errs.push('Floor Area (sqm) is required');
-  }
+  if(floorArea===null){ document.getElementById('errFloorArea').classList.add('show'); document.getElementById('eFloorArea').classList.add('invalid'); errs.push('Floor Area (sqm) is required'); }
 
   let bed=null, bath=null, wash=null, floors=null, land=null;
   if(currentType==='Residential'){
@@ -1327,55 +1174,34 @@ function saveEditor(){
     wash = intInRange(document.getElementById('eWash'), 0, 20, 'Washrooms', errs);
     floors = intInRange(document.getElementById('eFloors'), 0, 50, 'Total Floors', errs);
     land = numInRange(document.getElementById('rLand'), 0.01, 10000, 'Land Size', errs);
-    if(land===null){
-      document.getElementById('errRLand').classList.add('show');
-      document.getElementById('rLand').classList.add('invalid');
-      errs.push('Land Size (acre) is required for Residential');
-    }
+    if(land===null){ document.getElementById('errRLand').classList.add('show'); document.getElementById('rLand').classList.add('invalid'); errs.push('Land Size (acre) is required'); }
   } else if(currentType==='Commercial'){
     wash = intInRange(document.getElementById('cWash'), 0, 20, 'Washrooms', errs);
     floors = intInRange(document.getElementById('cFloors'), 0, 50, 'Total Floors', errs);
     land = numInRange(document.getElementById('cLand'), 0.01, 10000, 'Land Size', errs);
-    if(land===null){
-      document.getElementById('errCLand').classList.add('show');
-      document.getElementById('cLand').classList.add('invalid');
-      errs.push('Land Size (acre) is required for Commercial');
-    }
+    if(land===null){ document.getElementById('errCLand').classList.add('show'); document.getElementById('cLand').classList.add('invalid'); errs.push('Land Size (acre) is required'); }
   }
 
-  const latEl = document.getElementById('eLat');
-  const lngEl = document.getElementById('eLng');
+  const latEl = document.getElementById('eLat'); const lngEl = document.getElementById('eLng');
   let lat=null, lng=null;
   if(latEl.value.trim()!==''){
     const v = Number(latEl.value);
-    if(isNaN(v)||v<-1.5||v>11.5){ latEl.classList.add('invalid'); document.getElementById('errLat').classList.add('show'); errs.push('Latitude must be between -1.5 and 11.5'); }
-    else lat = v;
+    if(isNaN(v)||v<-1.5||v>11.5){ latEl.classList.add('invalid'); document.getElementById('errLat').classList.add('show'); errs.push('Latitude must be between -1.5 and 11.5'); } else lat = v;
   }
   if(lngEl.value.trim()!==''){
     const v = Number(lngEl.value);
-    if(isNaN(v)||v<-3.5||v>1.5){ lngEl.classList.add('invalid'); document.getElementById('errLng').classList.add('show'); errs.push('Longitude must be between -3.5 and 1.5'); }
-    else lng = v;
+    if(isNaN(v)||v<-3.5||v>1.5){ lngEl.classList.add('invalid'); document.getElementById('errLng').classList.add('show'); errs.push('Longitude must be between -3.5 and 1.5'); } else lng = v;
   }
 
   const gps = f('eGps');
-  if(gps && !/^[A-Z]{2}-\d{3}-\d{4}$/.test(gps)){
-    document.getElementById('eGps').classList.add('invalid');
-    errs.push('Ghana Post GPS format is invalid (AA-###-####)');
-  }
+  if(gps && !/^[A-Z]{2}-\d{3}-\d{4}$/.test(gps)){ document.getElementById('eGps').classList.add('invalid'); errs.push('Ghana Post GPS format is invalid'); }
 
   const txType = f('eTxType');
   const amount = numInRange(document.getElementById('eAmount'), 0, 100000000000, 'Amount (GHS)', errs);
-  if(txType==='Sale' && (amount===null || amount===0)){
-    document.getElementById('eAmount').classList.add('invalid');
-    document.getElementById('errAmount').classList.add('show');
-    errs.push('Amount (GHS) is required for Sale transactions');
-  }
+  if(txType==='Sale' && (amount===null || amount===0)){ document.getElementById('eAmount').classList.add('invalid'); document.getElementById('errAmount').classList.add('show'); errs.push('Amount (GHS) is required for Sale'); }
   const amountUsd = numInRange(document.getElementById('eAmountUsd'), 0, 100000000000, 'Amount (USD)', errs);
 
-  if(errs.length){
-    toast('⚠️ ' + errs[0]);
-    return;
-  }
+  if(errs.length){ toast('⚠️ ' + errs[0]); return; }
 
   const landSqm = land!=null ? +(land * ACRE_TO_SQM).toFixed(2) : null;
   const editId=document.getElementById('editor').dataset.editId;
@@ -1387,34 +1213,34 @@ function saveEditor(){
     resSub: currentType==='Residential' ? resSub : '',
     comSub: currentType==='Commercial' ? comSub : '',
     region:f('eRegion'),city:f('eCity'),area:f('eArea'),street:f('eStreet'),gps:gps,
-    lat:lat, lng:lng,
-    bed, bath, wash, floors,
-    floorArea:floorArea,
-    land:land, landSqm:landSqm,
-    txType:txType, txDate:f('eTxDate'),
+    lat, lng, bed, bath, wash, floors, floorArea, land, landSqm,
+    txType, txDate:f('eTxDate'),
     term:intInRange(document.getElementById('eTerm'), 0, 999, 'Unexpired Term', []) ?? null,
     termUnit:document.getElementById('eTermUnit').value,
     interest:f('eInterest'), titleStatus:f('eTitleStatus'), arms:f('eArms'),
-    amount:amount, amountUsd:amountUsd,
+    amount, amountUsd,
     desc:f('eDesc'), source:f('eSource'), dataType:f('eDataType'),
     createdAt:existing?.createdAt||new Date().toISOString(),
-    updatedAt:new Date().toISOString()
+    updatedAt:new Date().toISOString(),
+    updatedBy: currentUser ? currentUser.email : ''
   };
-  if(existing){ props[props.findIndex(p=>p.id===editId)]=rec; } else { props.unshift(rec); }
-  save(); closeEditor(); refresh(); toast('✓ Property Saved Successfully');
+
+  saving = true;
+  try {
+    await window.FB.setDoc(window.FB.doc(window.FB.db, 'properties', rec.id), rec, { merge: true });
+    closeEditor();
+    toast('✓ Property Saved');
+  } catch (e) {
+    console.error('Save error:', e);
+    toast('Save failed: ' + e.message);
+  } finally {
+    saving = false;
+  }
 }
 
-/* ---- EXPORTS ---- */
+/* EXPORTS */
 function escapeXml(s){ return String(s??'').replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c])); }
-
-function csvCell(v){
-  if(v==null) return '';
-  let s = String(v);
-  if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  if(/[",\n\r]/.test(s)) return '"'+s.replace(/"/g,'""')+'"';
-  return s;
-}
-
+function csvCell(v){ if(v==null) return ''; let s = String(v); if(/^[=+\-@\t\r]/.test(s)) s = "'" + s; if(/[",\n\r]/.test(s)) return '"'+s.replace(/"/g,'""')+'"'; return s; }
 function cdataEscape(s){ return String(s??'').replace(/]]>/g, ']]]]><![CDATA[>'); }
 
 function exportCSV(){
@@ -1508,16 +1334,7 @@ function exportGeoJSON(){
   if(!data.length){ toast('No properties to export'); return; }
   const fc = { type:'FeatureCollection', features: data.filter(p=>p.lat!=null && p.lng!=null).map(p=>({
     type:'Feature', geometry:{type:'Point',coordinates:[p.lng,p.lat]},
-    properties:{
-      name:p.name,developer:p.developer,type:p.type,
-      resSub:p.resSub,comSub:p.comSub,
-      region:p.region,city:p.city,area:p.area,street:p.street,gps:p.gps,
-      bed:p.bed,bath:p.bath,wash:p.wash,floors:p.floors,
-      floorArea:p.floorArea,land:p.land,landSqm:p.landSqm,
-      txType:p.txType,txDate:p.txDate,term:p.term,termUnit:p.termUnit,
-      interest:p.interest,titleStatus:p.titleStatus,arms:p.arms,
-      amount:p.amount,amountUsd:p.amountUsd,desc:p.desc,source:p.source,dataType:p.dataType
-    }
+    properties:{name:p.name,developer:p.developer,type:p.type,resSub:p.resSub,comSub:p.comSub,region:p.region,city:p.city,area:p.area,street:p.street,gps:p.gps,bed:p.bed,bath:p.bath,wash:p.wash,floors:p.floors,floorArea:p.floorArea,land:p.land,landSqm:p.landSqm,txType:p.txType,txDate:p.txDate,term:p.term,termUnit:p.termUnit,interest:p.interest,titleStatus:p.titleStatus,arms:p.arms,amount:p.amount,amountUsd:p.amountUsd,desc:p.desc,source:p.source,dataType:p.dataType}
   }))};
   downloadBlob(JSON.stringify(fc,null,2),'ghana-properties.geojson','application/geo+json');
   toast('GeoJSON downloaded');
@@ -1529,10 +1346,9 @@ function exportJSON(){
 
 function sanitizeImportedRecord(raw){
   if(!raw || typeof raw !== 'object') return null;
+  const allowed = ['name','developer','type','resSub','comSub','region','city','area','street','gps','lat','lng','bed','bath','wash','floors','floorArea','land','landSqm','txType','txDate','term','termUnit','interest','titleStatus','arms','amount','amountUsd','desc','source','dataType'];
   const out = {};
-  for(const k of ALLOWED_FIELDS){
-    if(raw[k] !== undefined) out[k] = raw[k];
-  }
+  for(const k of allowed){ if(raw[k] !== undefined) out[k] = raw[k]; }
   out.name = String(out.name||'').slice(0,120);
   out.developer = String(out.developer||'').slice(0,120);
   out.region = String(out.region||'').slice(0,60);
@@ -1541,58 +1357,42 @@ function sanitizeImportedRecord(raw){
   out.street = String(out.street||'').slice(0,120);
   out.gps = String(out.gps||'').slice(0,12);
   out.desc = String(out.desc||'').slice(0,1000);
-  out.source = String(out.source||'').slice(0,60);
-  out.dataType = String(out.dataType||'').slice(0,60);
-  out.interest = String(out.interest||'').slice(0,40);
-  out.titleStatus = String(out.titleStatus||'').slice(0,40);
-  out.arms = String(out.arms||'').slice(0,10);
   out.termUnit = (out.termUnit === 'months') ? 'months' : 'years';
   out.txType = (out.txType === 'Rental') ? 'Rental' : 'Sale';
   out.type = (out.type === 'Residential' || out.type === 'Commercial') ? out.type : '';
-  out.resSub = ['Townhouse','House','Apartment','Detached','Semi-Detached'].includes(out.resSub) ? out.resSub : '';
-  out.comSub = ['Office','Retail','Warehouse','Shops','Mall'].includes(out.comSub) ? out.comSub : '';
   const num = (v,min,max)=>{ const n = Number(v); return (!isNaN(n) && n>=min && n<=max) ? n : null; };
-  out.lat = num(out.lat, -1.5, 11.5);
-  out.lng = num(out.lng, -3.5, 1.5);
-  out.bed = num(out.bed, 0, 20);
-  out.bath = num(out.bath, 0, 20);
-  out.wash = num(out.wash, 0, 20);
-  out.floors = num(out.floors, 0, 50);
-  out.floorArea = num(out.floorArea, 1, 100000);
-  out.land = num(out.land, 0.01, 10000);
+  out.lat = num(out.lat, -1.5, 11.5); out.lng = num(out.lng, -3.5, 1.5);
+  out.bed = num(out.bed, 0, 20); out.bath = num(out.bath, 0, 20); out.wash = num(out.wash, 0, 20); out.floors = num(out.floors, 0, 50);
+  out.floorArea = num(out.floorArea, 1, 100000); out.land = num(out.land, 0.01, 10000);
   out.landSqm = (out.land != null) ? +(out.land * ACRE_TO_SQM).toFixed(2) : null;
-  out.term = num(out.term, 0, 999);
-  out.amount = num(out.amount, 0, 100000000000);
-  out.amountUsd = num(out.amountUsd, 0, 100000000000);
+  out.term = num(out.term, 0, 999); out.amount = num(out.amount, 0, 100000000000); out.amountUsd = num(out.amountUsd, 0, 100000000000);
   if(!out.name || !out.region || !out.area || !out.type) return null;
   out.id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
-  out.createdAt = new Date().toISOString();
-  out.updatedAt = new Date().toISOString();
+  out.createdAt = new Date().toISOString(); out.updatedAt = new Date().toISOString();
   return out;
 }
 
-function importJSON(){
-  if (!isAdmin) { toast('Admin sign-in required'); return; }
+async function importJSON(){
+  if (!isAdmin) { toast('Admin only'); return; }
   const input = document.createElement('input');
   input.type='file'; input.accept='.json,application/json';
   input.onchange = e=>{
     const file = e.target.files[0]; if(!file) return;
     const r = new FileReader();
-    r.onload = ev=>{
+    r.onload = async ev=>{
       try{
         const data = JSON.parse(ev.target.result);
         if(!Array.isArray(data)) throw new Error('Not an array');
         const cleaned = data.map(sanitizeImportedRecord).filter(Boolean);
         if(!cleaned.length){ toast('No valid properties in file'); return; }
         const rejected = data.length - cleaned.length;
-        const msg = rejected
-          ? `Restore ${cleaned.length} properties? ${rejected} invalid records will be skipped. This will replace current data.`
-          : `Restore ${cleaned.length} properties? This will replace current data.`;
+        const msg = rejected ? `Restore ${cleaned.length} properties? ${rejected} invalid will be skipped.` : `Restore ${cleaned.length} properties?`;
         if(!confirm(msg)) return;
-        props = cleaned;
-        save(); refresh();
-        toast(`✓ Restored ${cleaned.length}${rejected ? ', skipped '+rejected : ''}`);
-      }catch(err){ toast('Invalid backup file'); }
+        for(const rec of cleaned){
+          await window.FB.setDoc(window.FB.doc(window.FB.db, 'properties', rec.id), rec, { merge: true });
+        }
+        toast(`✓ Restored ${cleaned.length}`);
+      }catch(err){ toast('Restore failed: ' + err.message); }
     };
     r.readAsText(file);
   };
@@ -1617,11 +1417,19 @@ function embedMap(){
   else prompt('Copy embed code:', snippet);
 }
 function printMap(){ window.print(); }
-function clearAll(){
-  if (!isAdmin) { toast('Admin sign-in required'); return; }
+async function clearAll(){
+  if (!isAdmin) { toast('Admin only'); return; }
   if(!confirm('Delete ALL properties? This cannot be undone.')) return;
-  if(!confirm('Are you absolutely sure? All data will be lost.')) return;
-  props = []; save(); refresh(); toast('All data cleared');
+  if(!confirm('Are you absolutely sure?')) return;
+  try {
+    const snap = await window.FB.getDocs(window.FB.collection(window.FB.db, 'properties'));
+    for (const d of snap.docs){
+      await window.FB.deleteDoc(window.FB.doc(window.FB.db, 'properties', d.id));
+    }
+    toast('All data cleared');
+  } catch (e) {
+    toast('Clear failed: ' + e.message);
+  }
 }
 function downloadBlob(data, filename, mime){
   const blob = data instanceof Blob ? data : new Blob([data], {type:mime||'application/octet-stream'});
@@ -1633,37 +1441,91 @@ function downloadBlob(data, filename, mime){
 function escapeHtml(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tid); t._tid=setTimeout(()=>t.classList.remove('show'),3200); }
 
-/* ---- AUTH / PERMISSIONS ---- */
+/* AUTH / PERMISSIONS */
 window.addEventListener('fb-ready', () => {
-  const { auth, onAuthStateChanged, db, doc, getDoc } = window.FB;
+  const { auth, onAuthStateChanged, db, doc, getDoc, setDoc, collection, onSnapshot, query, orderBy } = window.FB;
 
+  // Subscribe to Firestore properties for EVERYONE (public read)
+  if (unsubProps) unsubProps();
+  const q = query(collection(db, 'properties'), orderBy('updatedAt', 'desc'));
+  unsubProps = onSnapshot(q, (snap) => {
+    props = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    refresh();
+  }, (err) => {
+    console.warn('Properties snapshot error:', err);
+    toast('Could not load properties: ' + err.message);
+  });
+
+  // Auth state
   onAuthStateChanged(auth, async (user) => {
     currentUser = user || null;
     isAdmin = false;
+    isEditor = false;
 
     if (user) {
       try {
-        const snap = await getDoc(doc(db, 'users', user.uid));
+        const userRef = doc(db, 'users', user.uid);
+        const snap = await getDoc(userRef);
         if (snap.exists()) {
-          isAdmin = snap.data().role === 'admin';
+          const role = snap.data().role;
+          isAdmin = role === 'admin';
+          isEditor = role === 'editor';
+        } else {
+          // First sign-in — auto-create viewer doc
+          await setDoc(userRef, {
+            email: user.email || '',
+            displayName: user.displayName || '',
+            role: 'viewer',
+            createdAt: new Date().toISOString()
+          });
         }
       } catch (e) {
         console.warn('Role lookup failed:', e);
       }
     }
+
     updateAuthUI();
     updatePermissions();
     refresh();
+
+    // Auto-seed Firestore on first admin sign-in if empty
+    if (isAdmin && !seedAttempted) {
+      setTimeout(() => seedFirestoreIfEmpty(), 600);
+    }
   });
 });
+
+async function seedFirestoreIfEmpty(){
+  if (seedAttempted || !isAdmin) return;
+  seedAttempted = true;
+  try {
+    const snap = await window.FB.getDocs(window.FB.collection(window.FB.db, 'properties'));
+    if (!snap.empty) return;
+    const now = new Date().toISOString();
+    const seeds = [
+      { id:'seed_1', name:'Undeveloped Land in Ashalaja', developer:'Private Owner', type:'Residential', resSub:'', comSub:'', region:'Greater Accra', city:'Accra', area:'Ashalaja', street:'Ashalaja Road', gps:'', lat:5.6576954, lng:-0.3644445, bed:null, bath:null, wash:null, floors:null, floorArea:null, land:1.02, landSqm:4127.78, txType:'Sale', txDate:'2025-11-15', term:null, termUnit:'years', interest:'Freehold', titleStatus:'Unregistered', arms:'Yes', amount:152000, amountUsd:9880, desc:'Undeveloped land for residential development.', source:'Lands Commission', dataType:'Actual Transaction', createdAt:now, updatedAt:now, updatedBy:'system' },
+      { id:'seed_2', name:'Sunset Villa', developer:'Gold Fields Estates Ltd', type:'Residential', resSub:'Detached', comSub:'', region:'Greater Accra', city:'Accra', area:'Kanda', street:'Kanda Highway', gps:'GA-123-4567', lat:5.587, lng:-0.178, bed:4, bath:3, wash:2, floors:2, floorArea:250, land:0.5, landSqm:2023.43, txType:'Rental', txDate:'2025-10-02', term:45, termUnit:'years', interest:'Leasehold', titleStatus:'Registered', arms:'Yes', amount:8500, amountUsd:552.5, desc:'4-bedroom detached house in Kanda.', source:'Real Estate Broker', dataType:'Asking Price', createdAt:now, updatedAt:now, updatedBy:'system' },
+      { id:'seed_3', name:'Adum Office Complex', developer:'Ashanti Realty', type:'Commercial', resSub:'', comSub:'Office', region:'Ashanti', city:'Kumasi', area:'Adum', street:'Prempeh II Street', gps:'AK-456-7890', lat:6.688, lng:-1.624, bed:null, bath:null, wash:3, floors:3, floorArea:800, land:0.8, landSqm:3237.49, txType:'Sale', txDate:'2025-09-20', term:null, termUnit:'years', interest:'Freehold', titleStatus:'Registered', arms:'No', amount:2400000, amountUsd:156000, desc:'Commercial office complex in Adum.', source:'Valuation Firm', dataType:'Actual Transaction', createdAt:now, updatedAt:now, updatedBy:'system' }
+    ];
+    for (const s of seeds){
+      await window.FB.setDoc(window.FB.doc(window.FB.db, 'properties', s.id), s, { merge: true });
+    }
+    toast('✓ Sample properties loaded (delete them if not needed)');
+  } catch (e) {
+    console.warn('Seed failed:', e);
+  }
+}
 
 function updateAuthUI() {
   const box = document.getElementById('authBox');
   if (!box) return;
   if (currentUser) {
-    const badge = isAdmin ? ' <b>· ADMIN</b>' : ' <span style="color:#8fa3b8">· viewer</span>';
+    let badge = '';
+    if (isAdmin) badge = '<span class="badge admin">ADMIN</span>';
+    else if (isEditor) badge = '<span class="badge editor">EDITOR</span>';
+    else badge = '<span class="badge viewer">VIEWER</span>';
     box.innerHTML = `
-      <div class="auth-email">${escapeHtml(currentUser.email || currentUser.displayName || 'user')}${badge}</div>
+      <div class="auth-email">${escapeHtml(currentUser.email || currentUser.displayName || 'user')} ${badge}</div>
       <button class="auth-btn" onclick="doSignOut()">Sign out</button>
     `;
   } else {
@@ -1672,33 +1534,34 @@ function updateAuthUI() {
         <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
         Sign in with Google
       </button>
-      <span class="auth-hint">Viewers can browse the map. Sign in to manage properties.</span>
+      <span class="auth-hint">Viewers can browse. Sign in to add/edit properties.</span>
     `;
   }
 }
 
 function updatePermissions() {
+  document.querySelectorAll('[data-requires-edit]').forEach(el => {
+    el.style.display = canEdit() ? '' : 'none';
+  });
   document.querySelectorAll('[data-requires-admin]').forEach(el => {
     el.style.display = isAdmin ? '' : 'none';
   });
 }
 
 window.signInWithGoogle = function() {
-  if (!window.FB) { toast('Firebase still loading — try again in a second'); return; }
+  if (!window.FB || !window.FB.auth) { toast('Firebase loading — try again in a moment'); return; }
   const provider = new window.FB.GoogleAuthProvider();
   window.FB.signInWithPopup(window.FB.auth, provider)
-    .then((res) => {
-      toast('Welcome, ' + (res.user.displayName || res.user.email));
-    })
+    .then((res) => toast('Welcome, ' + (res.user.displayName || res.user.email)))
     .catch(err => {
       console.error('[sign-in]', err.code, err.message);
       const map = {
         'auth/popup-closed-by-user': 'Sign-in cancelled',
         'auth/popup-blocked': 'Popup blocked — allow popups for this site',
-        'auth/operation-not-allowed': '⚠️ Google provider not enabled. Firebase Console → Authentication → Sign-in method → Google → Enable.',
-        'auth/unauthorized-domain': '⚠️ Domain not authorized. Firebase Console → Authentication → Settings → Authorized domains → add localhost.',
-        'auth/api-key-not-valid': '⚠️ API key revoked. Check firebaseConfig.',
-        'auth/invalid-api-key': '⚠️ Invalid API key.'
+        'auth/operation-not-allowed': '⚠️ Google provider not enabled (Firebase Console → Authentication → Sign-in method → Google)',
+        'auth/unauthorized-domain': '⚠️ Domain not authorized (Firebase Console → Authentication → Settings → Authorized domains → add localhost)',
+        'auth/api-key-not-valid': '⚠️ API key revoked',
+        'auth/invalid-api-key': '⚠️ Invalid API key'
       };
       toast(map[err.code] || ('Sign-in failed: ' + err.message));
     });
@@ -1708,8 +1571,70 @@ window.doSignOut = function() {
   window.FB.signOut(window.FB.auth).then(() => toast('Signed out'));
 };
 
+/* MANAGE USERS */
+async function openManageUsers() {
+  if (!isAdmin) { toast('Admin only'); return; }
+  document.getElementById('manageUsersModal').classList.add('open');
+  await renderManageUsers();
+}
+function closeManageUsers(){ document.getElementById('manageUsersModal').classList.remove('open'); }
+
+async function renderManageUsers() {
+  const body = document.getElementById('manageUsersBody');
+  body.innerHTML = '<div style="padding:20px;text-align:center;color:#666">Loading users…</div>';
+  try {
+    const snap = await window.FB.getDocs(window.FB.collection(window.FB.db, 'users'));
+    const users = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    if (!users.length) {
+      body.innerHTML = '<div style="padding:20px;text-align:center;color:#666">No users yet</div>';
+      return;
+    }
+    users.sort((a,b) => (a.email||'').localeCompare(b.email||''));
+    body.innerHTML = `
+      <div style="font-size:12px;color:#666;margin-bottom:12px">Promote users to Editor or Admin. Viewers can only browse the map.</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <tr style="background:#f5f5f5">
+          <th style="text-align:left;padding:8px">User</th>
+          <th style="text-align:left;padding:8px;width:140px">Role</th>
+          <th style="text-align:right;padding:8px;width:80px">Action</th>
+        </tr>
+        ${users.map(u => `
+          <tr style="border-bottom:1px solid #eee">
+            <td style="padding:8px">${escapeHtml(u.email || '(no email)')}</td>
+            <td style="padding:8px">
+              <select id="role_${u.uid}" style="padding:6px;border-radius:6px;border:1px solid #ccc;width:100%">
+                <option value="viewer" ${u.role==='viewer'?'selected':''}>Viewer</option>
+                <option value="editor" ${u.role==='editor'?'selected':''}>Editor</option>
+                <option value="admin" ${u.role==='admin'?'selected':''}>Admin</option>
+              </select>
+            </td>
+            <td style="padding:8px;text-align:right">
+              <button class="b-green" style="padding:6px 12px;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer" onclick="saveUserRole('${u.uid}')">Save</button>
+            </td>
+          </tr>
+        `).join('')}
+      </table>
+    `;
+  } catch (e) {
+    body.innerHTML = '<div style="padding:20px;color:red">Error loading users: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+window.saveUserRole = async function(uid) {
+  if (!isAdmin) return;
+  const sel = document.getElementById('role_' + uid);
+  const newRole = sel.value;
+  if (newRole === 'admin' && !confirm('Promote this user to ADMIN? They will get full access including deleting properties and managing other users.')) return;
+  try {
+    await window.FB.updateDoc(window.FB.doc(window.FB.db, 'users', uid), { role: newRole });
+    toast('Role updated to ' + newRole);
+    await renderManageUsers();
+  } catch (e) {
+    toast('Update failed: ' + e.message);
+  }
+};
+
 /* BOOT */
-load();
 initMap();
 refresh();
 fetchFxRate(false);
@@ -1722,8 +1647,13 @@ if(location.hash.startsWith('#map=') || location.hash.startsWith('#data=')){
     const shared = JSON.parse(decodeURIComponent(escape(atob(raw))));
     if(Array.isArray(shared) && shared.length){
       const cleaned = shared.map(sanitizeImportedRecord).filter(Boolean);
-      if(cleaned.length && confirm(`This link contains ${cleaned.length} shared properties. Load them?`)){
-        props = cleaned; save(); refresh();
+      if(cleaned.length && confirm(`This link contains ${cleaned.length} shared properties. Load them into Firestore?`)){
+        (async () => {
+          for (const rec of cleaned) {
+            await window.FB.setDoc(window.FB.doc(window.FB.db, 'properties', rec.id), rec, { merge: true });
+          }
+          toast(`✓ Loaded ${cleaned.length} properties`);
+        })();
       }
     }
     history.replaceState(null,'',location.pathname);
