@@ -512,8 +512,7 @@ body.role-editor [data-requires-admin]{display:none!important}
     </div>
   </div>
 </div>
-
-<div class="overlay" id="manageUsersModal" onclick="if(event.target===this)closeManageUsers()">
+            <div class="overlay" id="manageUsersModal" onclick="if(event.target===this)closeManageUsers()">
   <div class="card" onclick="event.stopPropagation()">
     <div class="card-head"><div class="ttl">👥 Manage Users</div><div class="actions"><button onclick="closeManageUsers()">✕</button></div></div>
     <div class="card-body" id="manageUsersBody"></div>
@@ -658,6 +657,9 @@ body.role-editor [data-requires-admin]{display:none!important}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+/* ============================================================
+   CONSTANTS + GLOBAL STATE
+   ============================================================ */
 const LS_LOCS = 'gh_locs_v1';
 const LS_FX = 'gh_fx_v1';
 const REGIONS = ["Greater Accra","Ashanti","Western","Central","Eastern","Volta","Northern","Upper East","Upper West","Bono","Bono East","Ahafo","Western North","Oti","Savannah","North East"];
@@ -736,6 +738,19 @@ let filters = { tx:null, region:null };
 let addingMode = false, currentId = null, pendingPin = null;
 let currentType = '', currentStep = 1;
 
+/* ============================================================
+   UI HELPERS
+   ============================================================ */
+function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 3200); }
+function downloadBlob(data, filename, mime){
+  const blob = data instanceof Blob ? data : new Blob([data], { type: mime || 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
 function toggleMenu(e){ if(e) e.stopPropagation(); document.getElementById('menuPanel').classList.toggle('open'); }
 function closeMenu(){ document.getElementById('menuPanel').classList.remove('open'); }
 function openMenuFromFab(e){
@@ -750,6 +765,9 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); });
 
+/* ============================================================
+   FX RATES
+   ============================================================ */
 async function fetchFxRate(force){
   const rateEl = document.getElementById('fxRate');
   if(rateEl) rateEl.textContent = 'loading…';
@@ -804,6 +822,9 @@ function onAmountInput(which){
   suppressAmountSync = false;
 }
 
+/* ============================================================
+   MAP
+   ============================================================ */
 const TILE_LAYERS = {
   street: { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 },
   satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri, Maxar, Earthstar Geographics', maxZoom: 19 }
@@ -871,6 +892,9 @@ function useMyLocation(){
   }, () => toast('Could not get location'));
 }
 
+/* ============================================================
+   FILTER / RENDER
+   ============================================================ */
 function getVisible(){
   const q = document.getElementById('searchBox').value.toLowerCase().trim();
   return props.filter(p => {
@@ -927,9 +951,20 @@ function fmtLand(p){ if(p.land == null) return null; return `${p.land} acre (${p
 function fmtFloorArea(p){ return p.floorArea != null ? `${p.floorArea} sqm` : null; }
 function fmtTerm(p){ return p.term != null ? `${p.term} ${p.termUnit || 'years'}` : null; }
 
-function openInspector(id){
+/* ============================================================
+   INSPECTOR (async — loads report cache)
+   ============================================================ */
+async function openInspector(id){
   const p = props.find(x => x.id === id); if(!p) return;
   currentId = id;
+  if(currentUser){
+    try {
+      const { getDocs, query, collection, where } = window.FB;
+      const q = query(collection(window.FB.db, 'reportRequests'), where('requestedBy', '==', currentUser.uid));
+      const snap = await getDocs(q);
+      myReportRequestsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    } catch(e){ console.warn('report cache:', e); }
+  }
   document.getElementById('inspTitle').textContent = p.name || 'Property';
   const sub = p.type === 'Residential' ? p.resSub : p.comSub;
   const rows = [
@@ -989,6 +1024,9 @@ async function deleteCurrent(){
   } catch(e){ toast('Delete failed: ' + e.message); }
 }
 
+/* ============================================================
+   LOCATION SUGGESTIONS
+   ============================================================ */
 const PREFIX_LOOKUP = {
   'acc':['Accra','Achimota'], 'kum':['Kumasi','Kumawu'], 'leg':['Legon','East Legon','West Legon'],
   'kan':['Kanda'], 'osu':['Osu'], 'mad':['Madina'], 'spin':['Spintex'], 'tem':['Tema'],
@@ -1138,6 +1176,9 @@ function onStreetPicked(s){
   }
 }
 
+/* ============================================================
+   GPS / HINTS
+   ============================================================ */
 function formatGps(input){
   let v = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   let out = '';
@@ -1171,6 +1212,9 @@ document.addEventListener('input', e => {
   if(e.target.id === 'rLand' || e.target.id === 'cLand') updateLandHints();
 });
 
+/* ============================================================
+   WIZARD
+   ============================================================ */
 function showStep(n){
   currentStep = n;
   document.querySelectorAll('.wiz-step').forEach(el => el.classList.remove('active'));
@@ -1224,7 +1268,6 @@ function wizBack(step){ if(step === 2) showStep(1); else if(step === 3) showStep
 function onTxTypeChange(){
   document.getElementById('amountStar').style.display = (document.getElementById('eTxType').value === 'Sale') ? 'inline' : 'none';
 }
-
 function onDataTypeChange(){
   const isV = document.getElementById('eDataType').value === 'Valuation Opinion';
   document.getElementById('valuationSectionTitle').style.display = isV ? '' : 'none';
@@ -1266,6 +1309,9 @@ function onMarketRentInput(){
   }
 }
 
+/* ============================================================
+   EDITOR OPEN/SAVE
+   ============================================================ */
 function openEdit(p, pinLatLng){
   if(!canEdit()){ toast(currentUser ? 'Editor or admin required' : 'Sign in to add/edit'); return; }
   document.getElementById('editTitle').textContent = p ? 'Edit Property' : 'Add Property';
@@ -1525,6 +1571,9 @@ async function saveEditor(){
   }
 }
 
+/* ============================================================
+   EXPORTS
+   ============================================================ */
 function escapeXml(s){ return String(s ?? '').replace(/[<>&'"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c])); }
 function csvCell(v){
   if(v == null) return '';
@@ -1748,16 +1797,10 @@ async function clearAll(){
     toast('All data cleared');
   } catch(e){ toast('Clear failed: ' + e.message); }
 }
-function downloadBlob(data, filename, mime){
-  const blob = data instanceof Blob ? data : new Blob([data], { type: mime || 'application/octet-stream' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
-}
-function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 3200); }
 
+/* ============================================================
+   AUTH + FIRESTORE BOOTSTRAP
+   ============================================================ */
 window.addEventListener('fb-ready', () => {
   const { auth, onAuthStateChanged, db, doc, getDoc, setDoc, collection, onSnapshot, query, orderBy } = window.FB;
 
@@ -1832,6 +1875,9 @@ async function seedFirestoreIfEmpty(){
   } catch(e){ console.warn('Seed failed:', e); }
 }
 
+/* ============================================================
+   AUTH UI
+   ============================================================ */
 function updateAuthUI(){
   const box = document.getElementById('authBox');
   if(!box) return;
@@ -1885,6 +1931,9 @@ window.doSignOut = function(){
   window.FB.signOut(window.FB.auth).then(() => toast('Signed out'));
 };
 
+/* ============================================================
+   MANAGE USERS
+   ============================================================ */
 async function openManageUsers(){
   if(!isAdmin){ toast('Admin only'); return; }
   document.getElementById('manageUsersModal').classList.add('open');
@@ -1944,129 +1993,194 @@ window.saveUserRole = async function(uid){
     await renderManageUsers();
   } catch(e){ toast('Update failed: ' + e.message); }
 };
+  /* ============================================================
+   REPORT WORKFLOW — submit → censor → review → approve → view
+   Firestore:
+     reportRequests/{id}          (public/censored, status, snapshot)
+     reportRequests/{id}/private/raw   (original PII, editor-only)
+   ============================================================ */
+const CENSOR_PLACEHOLDER = '[REDACTED]';
+const CENSORABLE_FIELDS = [
+  ['requesterName', 'Requester Name'],
+  ['requesterContact', 'Requester Contact'],
+  ['reason', 'Reason for Request']
+];
 
-/* =====================================================
-   PART 2: REPORTS
-   ===================================================== */
+let myReportRequestsCache = [];
+let reportRequestsCache = [];
 let currentReportPropertyId = null;
 let currentReportRequestId = null;
 let currentViewingReportId = null;
-let reportRequestsCache = [];
-let myReportRequestsCache = [];
 
+/* ---------- Inspector helper ---------- */
 function renderReportActionsForInspector(p){
   if(!p || p.dataType !== 'Valuation Opinion') return '';
-  const myRequests = myReportRequestsCache.filter(r => r.propertyId === p.id);
-  const pending = myRequests.find(r => r.status === 'pending');
-  const approved = myRequests.find(r => r.status === 'approved');
-
-  let html = '<div class="insp-extra-actions">';
-  if(approved){
-    html += `<button class="view-report" onclick="openReportView('${approved.id}')">📄 View Approved Report</button>`;
-  } else if(pending){
-    html += `<div class="status-badge">⏳ Request Pending Review</div>`;
-  } else {
-    html += `<button class="request-report" onclick="openRequestReport('${p.id}')">📋 Request Valuation Report</button>`;
+  if(!currentUser){
+    return `<div class="insp-extra-actions"><div class="status-badge">Sign in to request a report</div></div>`;
   }
-  html += '</div>';
-  return html;
+  const mine = myReportRequestsCache.filter(r => r.propertyId === p.id);
+  const approved = mine.find(r => r.status === 'approved');
+  const pending  = mine.find(r => r.status === 'pending');
+
+  let inner = '';
+  if(approved){
+    inner = `<button class="view-report" onclick="openReportView('${approved.id}')">📄 View Approved Report</button>`;
+  } else if(pending){
+    inner = `<div class="status-badge">⏳ Report pending review</div>`;
+  } else {
+    inner = `<button class="request-report" onclick="openRequestReport('${p.id}')">📋 Request Valuation Report</button>`;
+  }
+  return `<div class="insp-extra-actions">${inner}</div>`;
 }
 
+/* ---------- Viewer: open request modal ---------- */
 function openRequestReport(propertyId){
   if(!currentUser){ toast('Sign in to request a report'); return; }
   const p = props.find(x => x.id === propertyId);
-  if(!p) return;
+  if(!p){ toast('Property not found'); return; }
   currentReportPropertyId = propertyId;
-  document.getElementById('requestReportProperty').innerHTML = `
-    <b>${escapeHtml(p.name)}</b><br>
-    <span style="color:#666">${escapeHtml(p.area || '')}, ${escapeHtml(p.city || '')} — ${escapeHtml(p.dataSubtype || '')}</span>
-  `;
+
+  document.getElementById('requestReportProperty').innerHTML =
+    `<b>${escapeHtml(p.name || 'Property')}</b><br>` +
+    `<span style="color:#666">${escapeHtml(p.area || '')}, ${escapeHtml(p.region || '')}` +
+    (p.dataSubtype ? ` · ${escapeHtml(p.dataSubtype)}` : '') + `</span>`;
+
   document.getElementById('rrName').value = currentUser.displayName || '';
   document.getElementById('rrContact').value = currentUser.email || '';
   document.getElementById('rrReason').value = '';
-  document.getElementById('requestReportModal').classList.add('open');
+  document.querySelectorAll('#requestReportModal .err').forEach(e => e.classList.remove('show'));
+  document.querySelectorAll('#requestReportModal .invalid').forEach(e => e.classList.remove('invalid'));
+
   closeInspector();
+  document.getElementById('requestReportModal').classList.add('open');
 }
 function closeRequestReport(){
   document.getElementById('requestReportModal').classList.remove('open');
   currentReportPropertyId = null;
 }
 
+/* ---------- Viewer: submit (censor on save) ---------- */
 async function submitReportRequest(){
   if(!currentUser){ toast('Sign in required'); return; }
   if(!currentReportPropertyId){ toast('No property selected'); return; }
-  const name = document.getElementById('rrName').value.trim();
+  const name    = document.getElementById('rrName').value.trim();
   const contact = document.getElementById('rrContact').value.trim();
-  const reason = document.getElementById('rrReason').value.trim();
-  if(!name || !contact || !reason){ toast('All fields required'); return; }
+  const reason  = document.getElementById('rrReason').value.trim();
+  let ok = true;
+  [['rrName','errRrName',name],['rrContact','errRrContact',contact],['rrReason','errRrReason',reason]]
+    .forEach(([id,err,val]) => {
+      const el = document.getElementById(id), e = document.getElementById(err);
+      if(!val){ el.classList.add('invalid'); e.classList.add('show'); ok = false; }
+      else { el.classList.remove('invalid'); e.classList.remove('show'); }
+    });
+  if(!ok) return;
 
   const p = props.find(x => x.id === currentReportPropertyId);
+  if(!p){ toast('Property not found'); return; }
+
+  const snapshot = {
+    name:p.name, developer:p.developer, type:p.type,
+    subType: p.type === 'Residential' ? p.resSub : p.comSub,
+    region:p.region, city:p.city, area:p.area, street:p.street, gps:p.gps,
+    lat:p.lat, lng:p.lng, bed:p.bed, bath:p.bath, wash:p.wash, floors:p.floors,
+    floorArea:p.floorArea, land:p.land, landSqm:p.landSqm,
+    txType:p.txType, txDate:p.txDate, term:p.term, termUnit:p.termUnit,
+    interest:p.interest, titleStatus:p.titleStatus, arms:p.arms,
+    amount:p.amount, amountUsd:p.amountUsd, desc:p.desc, source:p.source,
+    dataType:p.dataType, dataSubtype:p.dataSubtype,
+    purposeOfValuation:p.purposeOfValuation, basisOfValue:p.basisOfValue,
+    methodOfValuation:p.methodOfValuation, marketRent:p.marketRent,
+    valuationNotes:p.valuationNotes
+  };
+
+  const { addDoc, collection, doc, setDoc, serverTimestamp } = window.FB;
+
+  // Public (censored) doc
+  const censored = {
+    propertyId: p.id,
+    propertyName: p.name || '',
+    propertyArea: p.area || '',
+    propertyRegion: p.region || '',
+    requesterUid: currentUser.uid,
+    requesterEmail: currentUser.email || '',
+    requesterName: CENSOR_PLACEHOLDER,
+    requesterContact: CENSOR_PLACEHOLDER,
+    reason: CENSOR_PLACEHOLDER,
+    status: 'pending',
+    censorFields: { requesterName:true, requesterContact:true, reason:true },
+    reportSnapshot: snapshot,
+    createdAt: serverTimestamp(),
+    reviewedAt: null,
+    reviewedBy: null
+  };
+
   try {
-    const { addDoc, collection, serverTimestamp } = window.FB;
-    await addDoc(collection(window.FB.db, 'reportRequests'), {
-      propertyId: currentReportPropertyId,
-      propertyName: p?.name || '',
-      propertyArea: p?.area || '',
-      propertyCity: p?.city || '',
+    const ref = await addDoc(collection(window.FB.db, 'reportRequests'), censored);
+    // Private (raw PII) — protected by Firestore rules
+    await setDoc(doc(window.FB.db, 'reportRequests', ref.id, 'private', 'raw'), {
       requesterName: name,
       requesterContact: contact,
-      requesterEmail: currentUser.email || '',
       reason: reason,
-      requestedBy: currentUser.uid,
-      status: 'pending',
-      censoredFields: [],
-      createdAt: serverTimestamp(),
-      reviewedAt: null,
-      reviewedBy: null
+      savedAt: serverTimestamp()
     });
+
     closeRequestReport();
-    toast('✓ Request submitted');
+    toast('✓ Request sent — an editor will review it');
     updateReportsBadge();
-  } catch(e){ toast('Failed: ' + e.message); }
+    if(document.getElementById('myReportsModal').classList.contains('open')) loadMyReports();
+    if(document.getElementById('reportRequestsModal').classList.contains('open')) loadReportRequests();
+  } catch(e){
+    console.error('submitReportRequest', e);
+    toast('Request failed: ' + e.message);
+  }
 }
 
+/* ---------- Viewer: my requests ---------- */
 async function openMyReportRequests(){
   if(!currentUser){ toast('Sign in required'); return; }
   document.getElementById('myReportsModal').classList.add('open');
-  const body = document.getElementById('myReportsBody');
-  body.innerHTML = '<div style="padding:20px;text-align:center;color:#666">Loading…</div>';
-  try {
-    const { getDocs, query, collection, where } = window.FB;
-    const q = query(collection(window.FB.db, 'reportRequests'), where('requestedBy', '==', currentUser.uid));
-    const snap = await getDocs(q);
-    const requests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    requests.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    myReportRequestsCache = requests;
-
-    if(!requests.length){
-      body.innerHTML = '<div class="empty-state">You haven\'t requested any reports yet.<br>Open a Valuation Opinion property and click "Request Report".</div>';
-      return;
-    }
-
-    body.innerHTML = requests.map(r => {
-      const statusClass = r.status === 'approved' ? 'approved' : r.status === 'rejected' ? 'rejected' : 'pending';
-      const date = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : '—';
-      return `
-        <div class="report-card">
-          <div class="rc-head">
-            <div>
-              <div class="rc-title">${escapeHtml(r.propertyName || 'Property')}</div>
-              <div class="rc-meta">${escapeHtml(r.propertyArea || '')}, ${escapeHtml(r.propertyCity || '')} · ${date}</div>
-            </div>
-            <span class="report-status ${statusClass}">${r.status}</span>
-          </div>
-          <div class="rc-body"><b>Reason:</b> ${escapeHtml(r.reason || '')}</div>
-          <div class="rc-actions">
-            ${r.status === 'approved' ? `<button class="view" onclick="openReportView('${r.id}')">📄 View Report</button>` : ''}
-            ${r.status === 'rejected' ? `<div style="font-size:11px;color:#c5221f">Rejected by reviewer</div>` : ''}
-          </div>
-        </div>
-      `;
-    }).join('');
-  } catch(e){ body.innerHTML = '<div style="padding:20px;color:red">Error: ' + escapeHtml(e.message) + '</div>'; }
+  await loadMyReports();
 }
 function closeMyReportRequests(){ document.getElementById('myReportsModal').classList.remove('open'); }
 
+async function loadMyReports(){
+  const body = document.getElementById('myReportsBody');
+  body.innerHTML = '<div class="empty-state">Loading…</div>';
+  try {
+    const { getDocs, query, collection, where } = window.FB;
+    const q = query(collection(window.FB.db, 'reportRequests'), where('requesterUid', '==', currentUser.uid));
+    const snap = await getDocs(q);
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+    myReportRequestsCache = list;
+
+    if(!list.length){
+      body.innerHTML = '<div class="empty-state">You haven\'t requested any reports yet.<br>Open a <b>Valuation Opinion</b> property and click "Request Valuation Report".</div>';
+      return;
+    }
+    body.innerHTML = list.map(r => {
+      const date = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : '—';
+      return `<div class="report-card">
+        <div class="rc-head">
+          <div>
+            <div class="rc-title">${escapeHtml(r.propertyName || 'Property')}</div>
+            <div class="rc-meta">${escapeHtml(r.propertyArea || '')}${r.propertyRegion ? ', ' + escapeHtml(r.propertyRegion) : ''} · ${escapeHtml(date)}</div>
+          </div>
+          <span class="report-status ${r.status}">${r.status}</span>
+        </div>
+        <div class="rc-actions">
+          ${r.status === 'approved' ? `<button class="view" onclick="openReportView('${r.id}')">📄 View Report</button>` : ''}
+          ${r.status === 'pending'  ? `<div style="font-size:11px;color:#b06000">Awaiting editor review…</div>` : ''}
+          ${r.status === 'rejected' ? `<div style="font-size:11px;color:#c5221f">Request rejected</div>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e){
+    body.innerHTML = '<div class="empty-state">Error: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+/* ---------- Editor/Admin: list ---------- */
 async function openReportRequests(){
   if(!canEdit()){ toast('Editor or Admin only'); return; }
   document.getElementById('reportRequestsModal').classList.add('open');
@@ -2076,108 +2190,115 @@ function closeReportRequests(){ document.getElementById('reportRequestsModal').c
 
 async function loadReportRequests(){
   const body = document.getElementById('reportRequestsBody');
-  body.innerHTML = '<div style="padding:20px;text-align:center;color:#666">Loading…</div>';
+  body.innerHTML = '<div class="empty-state">Loading…</div>';
   try {
     const { getDocs, collection } = window.FB;
     const snap = await getDocs(collection(window.FB.db, 'reportRequests'));
-    const requests = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    requests.sort((a, b) => {
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    list.sort((a, b) => {
       if(a.status === 'pending' && b.status !== 'pending') return -1;
       if(a.status !== 'pending' && b.status === 'pending') return 1;
       return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
     });
-    reportRequestsCache = requests;
+    reportRequestsCache = list;
+    updateReportsBadge();
 
-    if(!requests.length){
+    if(!list.length){
       body.innerHTML = '<div class="empty-state">No report requests yet.</div>';
       return;
     }
-
-    body.innerHTML = requests.map(r => {
-      const statusClass = r.status === 'approved' ? 'approved' : r.status === 'rejected' ? 'rejected' : 'pending';
+    body.innerHTML = list.map(r => {
       const date = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : '—';
-      return `
-        <div class="report-card">
-          <div class="rc-head">
-            <div>
-              <div class="rc-title">${escapeHtml(r.propertyName || 'Property')}</div>
-              <div class="rc-meta">${escapeHtml(r.propertyArea || '')}, ${escapeHtml(r.propertyCity || '')} · ${date}</div>
-              <div class="rc-meta">From: <b>${escapeHtml(r.requesterName || '')}</b> (${escapeHtml(r.requesterContact || '')})</div>
-            </div>
-            <span class="report-status ${statusClass}">${r.status}</span>
-          </div>
-          <div class="rc-body"><b>Reason:</b> ${escapeHtml(r.reason || '')}</div>
-          <div class="rc-actions">
-            ${r.status === 'pending' ? `<button class="view" onclick="openReportReview('${r.id}')">📋 Review</button>` : ''}
-            ${r.status === 'approved' ? `<button class="view" onclick="openReportView('${r.id}')">📄 View</button>` : ''}
-          </div>
-        </div>
-      `;
-    }).join('');
-  } catch(e){ body.innerHTML = '<div style="padding:20px;color:red">Error: ' + escapeHtml(e.message) + '</div>'; }
-}
-
-const CENSORABLE_FIELDS = [
-  ['name', 'Property Name'],
-  ['developer', 'Developer'],
-  ['street', 'Street Address'],
-  ['gps', 'Ghana Post GPS'],
-  ['desc', 'Description'],
-  ['valuationNotes', 'Valuation Notes']
-];
-
-function openReportReview(requestId){
-  if(!canEdit()) return;
-  const req = reportRequestsCache.find(r => r.id === requestId);
-  if(!req) return;
-  currentReportRequestId = requestId;
-  const p = props.find(x => x.id === req.propertyId);
-  document.getElementById('reportReviewTitle').textContent = 'Review: ' + (req.propertyName || 'Property');
-
-  const body = document.getElementById('reportReviewBody');
-  const censored = new Set(req.censoredFields || []);
-
-  let html = `
-    <div style="background:#eef4fb;padding:10px;border-radius:8px;margin-bottom:12px;font-size:12px">
-      <div><b>Requester:</b> ${escapeHtml(req.requesterName || '')}</div>
-      <div><b>Contact:</b> ${escapeHtml(req.requesterContact || '')}</div>
-      <div><b>Email:</b> ${escapeHtml(req.requesterEmail || '')}</div>
-      <div style="margin-top:6px"><b>Reason:</b> ${escapeHtml(req.reason || '')}</div>
-    </div>
-  `;
-
-  if(!p){
-    html += '<div style="padding:12px;color:#c5221f">⚠️ Property not found (may have been deleted)</div>';
-  } else {
-    html += `<div style="font-size:12px;font-weight:700;color:var(--navy);margin:12px 0 8px">Property: ${escapeHtml(p.name)}</div>`;
-    html += `<div style="font-size:11px;color:#666;margin-bottom:8px">Check any field to CENSOR it (replace with <span class="redacted">REDACTED</span> in the final report).</div>`;
-
-    CENSORABLE_FIELDS.forEach(([key, label]) => {
-      const val = p[key];
-      if(val == null || String(val).trim() === '') return;
-      const isCensored = censored.has(key);
-      html += `
-        <div class="censor-row ${isCensored ? 'on' : ''}" id="censorRow_${key}">
-          <input type="checkbox" id="censor_${key}" ${isCensored ? 'checked' : ''} onchange="toggleCensor('${key}')">
+      return `<div class="report-card">
+        <div class="rc-head">
           <div>
-            <label>${label}</label>
-            <div class="censor-val">${escapeHtml(String(val)).slice(0, 200)}</div>
+            <div class="rc-title">${escapeHtml(r.propertyName || 'Property')}</div>
+            <div class="rc-meta">${escapeHtml(r.propertyArea || '')}${r.propertyRegion ? ', ' + escapeHtml(r.propertyRegion) : ''} · ${escapeHtml(date)}</div>
+            <div class="rc-meta">From: <b>${escapeHtml(r.requesterEmail || '')}</b></div>
           </div>
+          <span class="report-status ${r.status}">${r.status}</span>
         </div>
-      `;
-    });
+        <div class="rc-actions">
+          ${r.status === 'pending'  ? `<button class="view" onclick="openReportReview('${r.id}')">📋 Review</button>` : ''}
+          ${r.status === 'approved' ? `<button class="view" onclick="openReportView('${r.id}')">📄 View</button>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e){
+    body.innerHTML = '<div class="empty-state">Error: ' + escapeHtml(e.message) + '</div>';
   }
-
-  body.innerHTML = html;
-  document.getElementById('reportReviewModal').classList.add('open');
 }
 
-window.toggleCensor = function(key){
-  const checkbox = document.getElementById('censor_' + key);
-  const row = document.getElementById('censorRow_' + key);
-  row.classList.toggle('on', checkbox.checked);
-};
+/* ---------- Editor/Admin: review (uncensor + edit) ---------- */
+async function openReportReview(requestId){
+  if(!canEdit()) return;
+  currentReportRequestId = requestId;
+  document.getElementById('reportReviewModal').classList.add('open');
+  const body = document.getElementById('reportReviewBody');
+  body.innerHTML = '<div class="empty-state">Loading…</div>';
 
+  try {
+    const { doc, getDoc } = window.FB;
+    const snap = await getDoc(doc(window.FB.db, 'reportRequests', requestId));
+    if(!snap.exists()){ body.innerHTML = '<div class="empty-state">Not found</div>'; return; }
+    const req = { id: requestId, ...snap.data() };
+
+    let raw = null;
+    try {
+      const rawSnap = await getDoc(doc(window.FB.db, 'reportRequests', requestId, 'private', 'raw'));
+      if(rawSnap.exists()) raw = rawSnap.data();
+    } catch(e){ console.warn('raw read failed:', e); }
+
+    document.getElementById('reportReviewTitle').textContent = 'Review: ' + (req.propertyName || 'Property');
+
+    const cf = req.censorFields || {};
+    const nameVal    = raw?.requesterName    ?? req.requesterName    ?? '';
+    const contactVal = raw?.requesterContact ?? req.requesterContact ?? '';
+    const reasonVal  = raw?.reason           ?? req.reason           ?? '';
+
+    body.innerHTML = `
+      <div class="section-title" style="margin-top:0">Requester (raw values)</div>
+      <div style="font-size:11px;color:#666;margin-bottom:8px">
+        Uncheck a box to <b>show</b> that field in the released report. Checked = <span class="redacted">REDACTED</span>.
+      </div>
+      ${censorRow('censorName',    'Full Name', nameVal,    cf.requesterName !== false)}
+      ${censorRow('censorContact', 'Contact',   contactVal, cf.requesterContact !== false)}
+      ${censorRow('censorReason',  'Reason',    reasonVal,  cf.reason !== false)}
+
+      <div class="section-title">Admin / Editor Notes</div>
+      <div class="field full">
+        <label>Internal notes (not shown to viewer)</label>
+        <textarea id="rvAdminNotes" rows="2" maxlength="1000">${escapeHtml(req.adminNotes || '')}</textarea>
+      </div>
+
+      <div class="section-title">Property Snapshot</div>
+      <div style="font-size:11.5px;color:#666;line-height:1.5">
+        ${escapeHtml(req.propertyName || '')}<br>
+        ${escapeHtml(req.propertyArea || '')}${req.propertyRegion ? ', ' + escapeHtml(req.propertyRegion) : ''}<br>
+        Report will be rendered from this snapshot at approval time.
+      </div>
+    `;
+  } catch(e){
+    body.innerHTML = '<div class="empty-state">Error: ' + escapeHtml(e.message) + '</div>';
+  }
+}
+function censorRow(id, label, value, checked){
+  return `<div class="censor-row ${checked ? 'on' : ''}" id="${id}Row">
+    <input type="checkbox" id="${id}" ${checked ? 'checked' : ''} onchange="toggleCensorRow('${id}')">
+    <div>
+      <label>${escapeHtml(label)}</label>
+      <div class="censor-val">${escapeHtml(value || '')}</div>
+    </div>
+    <span class="redacted" id="${id}Tag">${checked ? 'REDACT' : 'SHOW'}</span>
+  </div>`;
+}
+window.toggleCensorRow = function(id){
+  const cb = document.getElementById(id);
+  const row = document.getElementById(id + 'Row');
+  const tag = document.getElementById(id + 'Tag');
+  row.classList.toggle('on', cb.checked);
+  tag.textContent = cb.checked ? 'REDACT' : 'SHOW';
+};
 function closeReportReview(){
   document.getElementById('reportReviewModal').classList.remove('open');
   currentReportRequestId = null;
@@ -2185,33 +2306,55 @@ function closeReportReview(){
 
 async function approveReportRequest(){
   if(!currentReportRequestId){ toast('No request selected'); return; }
-  const censored = [];
-  CENSORABLE_FIELDS.forEach(([key]) => {
-    const cb = document.getElementById('censor_' + key);
-    if(cb && cb.checked) censored.push(key);
-  });
+  if(!canEdit()){ toast('Editor or Admin only'); return; }
+  const censorFlags = {
+    requesterName:    document.getElementById('censorName').checked,
+    requesterContact: document.getElementById('censorContact').checked,
+    reason:           document.getElementById('censorReason').checked
+  };
   try {
-    const { updateDoc, doc, serverTimestamp } = window.FB;
+    const { doc, getDoc, updateDoc, serverTimestamp } = window.FB;
+
+    // Re-read to get raw values (in case modal was opened long ago)
+    let raw = {};
+    try {
+      const rawSnap = await getDoc(doc(window.FB.db, 'reportRequests', currentReportRequestId, 'private', 'raw'));
+      if(rawSnap.exists()) raw = rawSnap.data();
+    } catch(e){}
+
+    const finalName    = censorFlags.requesterName    ? CENSOR_PLACEHOLDER : (raw.requesterName    || '');
+    const finalContact = censorFlags.requesterContact ? CENSOR_PLACEHOLDER : (raw.requesterContact || '');
+    const finalReason  = censorFlags.reason           ? CENSOR_PLACEHOLDER : (raw.reason           || '');
+
     await updateDoc(doc(window.FB.db, 'reportRequests', currentReportRequestId), {
       status: 'approved',
-      censoredFields: censored,
+      requesterName: finalName,
+      requesterContact: finalContact,
+      reason: finalReason,
+      censorFields: censorFlags,
+      adminNotes: (document.getElementById('rvAdminNotes')?.value || '').trim(),
       reviewedAt: serverTimestamp(),
       reviewedBy: currentUser?.email || 'unknown'
     });
     closeReportReview();
     await loadReportRequests();
     updateReportsBadge();
-    toast('✓ Approved');
-  } catch(e){ toast('Approve failed: ' + e.message); }
+    toast('✓ Report approved & released');
+  } catch(e){
+    console.error('approve:', e);
+    toast('Approve failed: ' + e.message);
+  }
 }
 
 async function rejectReportRequest(){
   if(!currentReportRequestId){ toast('No request selected'); return; }
-  if(!confirm('Reject this request?')) return;
+  if(!canEdit()){ toast('Editor or Admin only'); return; }
+  if(!confirm('Reject this report request?')) return;
   try {
-    const { updateDoc, doc, serverTimestamp } = window.FB;
+    const { doc, updateDoc, serverTimestamp } = window.FB;
     await updateDoc(doc(window.FB.db, 'reportRequests', currentReportRequestId), {
       status: 'rejected',
+      adminNotes: (document.getElementById('rvAdminNotes')?.value || '').trim(),
       reviewedAt: serverTimestamp(),
       reviewedBy: currentUser?.email || 'unknown'
     });
@@ -2219,160 +2362,206 @@ async function rejectReportRequest(){
     await loadReportRequests();
     updateReportsBadge();
     toast('Request rejected');
-  } catch(e){ toast('Reject failed: ' + e.message); }
-}
-
-async function openReportView(requestId){
-  currentViewingReportId = requestId;
-  const body = document.getElementById('reportViewBody');
-  body.innerHTML = '<div style="padding:20px;text-align:center;color:#666">Generating report…</div>';
-  document.getElementById('reportViewModal').classList.add('open');
-  try {
-    const { getDoc, doc } = window.FB;
-    const reqSnap = await getDoc(doc(window.FB.db, 'reportRequests', requestId));
-    if(!reqSnap.exists()){ body.innerHTML = '<div style="padding:20px;color:red">Request not found</div>'; return; }
-    const req = reqSnap.data();
-    const p = props.find(x => x.id === req.propertyId);
-    if(!p){ body.innerHTML = '<div style="padding:20px;color:red">Property not found</div>'; return; }
-
-    const censored = new Set(req.censoredFields || []);
-    const val = (key, label) => {
-      const v = p[key];
-      if(v == null || String(v).trim() === '') return `<tr><td class="k">${escapeHtml(label)}</td><td class="v"><span style="color:#999;font-style:italic">—</span></td></tr>`;
-      if(censored.has(key)) return `<tr><td class="k">${escapeHtml(label)}</td><td class="v"><span class="redacted">REDACTED</span></td></tr>`;
-      return `<tr><td class="k">${escapeHtml(label)}</td><td class="v">${escapeHtml(String(v))}</td></tr>`;
-    };
-
-    const reqDate = req.reviewedAt?.toDate ? req.reviewedAt.toDate().toLocaleDateString() : new Date().toLocaleDateString();
-    const sub = p.type === 'Residential' ? p.resSub : p.comSub;
-
-    const html = `
-      <div class="report-doc">
-        <h1>Property Valuation Report</h1>
-        <div class="report-meta">Generated: ${reqDate} · Reference: ${escapeHtml(req.propertyId || '')}</div>
-
-        <h2>Property Details</h2>
-        <table>
-          ${val('name', 'Property Name')}
-          ${val('developer', 'Developer')}
-          <tr><td class="k">Property Type</td><td class="v">${escapeHtml(p.type || '')}${sub ? ' — ' + escapeHtml(sub) : ''}</td></tr>
-          <tr><td class="k">Bedrooms</td><td class="v">${p.bed != null ? p.bed : '—'}</td></tr>
-          <tr><td class="k">Bathrooms</td><td class="v">${p.bath != null ? p.bath : '—'}</td></tr>
-          <tr><td class="k">Washrooms</td><td class="v">${p.wash != null ? p.wash : '—'}</td></tr>
-          <tr><td class="k">Total Floors</td><td class="v">${p.floors != null ? p.floors : '—'}</td></tr>
-          <tr><td class="k">Floor Area</td><td class="v">${p.floorArea != null ? p.floorArea + ' sqm' : '—'}</td></tr>
-          <tr><td class="k">Land Size</td><td class="v">${p.land != null ? p.land + ' acre (' + Number(p.landSqm || 0).toFixed(2) + ' sqm)' : '—'}</td></tr>
-        </table>
-
-        <h2>Location</h2>
-        <table>
-          <tr><td class="k">Region</td><td class="v">${escapeHtml(p.region || '')}</td></tr>
-          <tr><td class="k">City / Town</td><td class="v">${escapeHtml(p.city || '')}</td></tr>
-          <tr><td class="k">Area / Community</td><td class="v">${escapeHtml(p.area || '')}</td></tr>
-          ${val('street', 'Street Address')}
-          ${val('gps', 'Ghana Post GPS')}
-          <tr><td class="k">Coordinates</td><td class="v">${p.lat != null ? p.lat.toFixed(6) + ', ' + p.lng.toFixed(6) : '—'}</td></tr>
-        </table>
-
-        <h2>Valuation Opinion</h2>
-        <table>
-          <tr><td class="k">Valuation Category</td><td class="v">${escapeHtml(p.dataSubtype || '—')}</td></tr>
-          <tr><td class="k">Purpose</td><td class="v">${escapeHtml(p.purposeOfValuation || '—')}</td></tr>
-          <tr><td class="k">Basis of Value</td><td class="v">${escapeHtml(p.basisOfValue || '—')}</td></tr>
-          <tr><td class="k">Method</td><td class="v">${escapeHtml(p.methodOfValuation || '—')}</td></tr>
-          <tr><td class="k">Market Rent</td><td class="v">${p.marketRent != null ? 'GHS ' + Number(p.marketRent).toLocaleString() : '—'}</td></tr>
-          <tr><td class="k">Amount (GHS)</td><td class="v">${p.amount != null ? 'GHS ' + Number(p.amount).toLocaleString() : '—'}</td></tr>
-          <tr><td class="k">Amount (USD)</td><td class="v">${p.amountUsd != null ? '$ ' + Number(p.amountUsd).toLocaleString() : '—'}</td></tr>
-          ${val('valuationNotes', 'Valuation Notes')}
-        </table>
-
-        <h2>Transaction</h2>
-        <table>
-          <tr><td class="k">Type</td><td class="v">${escapeHtml(p.txType || '')}</td></tr>
-          <tr><td class="k">Date</td><td class="v">${escapeHtml(p.txDate || '—')}</td></tr>
-          <tr><td class="k">Interest</td><td class="v">${escapeHtml(p.interest || '—')}</td></tr>
-          <tr><td class="k">Title Status</td><td class="v">${escapeHtml(p.titleStatus || '—')}</td></tr>
-          <tr><td class="k">Arms Length</td><td class="v">${escapeHtml(p.arms || '—')}</td></tr>
-        </table>
-
-        <div class="footer">
-          This report was generated from Ghana Property Market Data.<br>
-          Censored fields have been redacted at the request of the reviewer.<br>
-          Generated on ${reqDate} · Reviewed by ${escapeHtml(req.reviewedBy || 'system')}
-        </div>
-      </div>
-    `;
-    body.innerHTML = html;
-    document.getElementById('reportViewTitle').textContent = 'Valuation Report: ' + (p.name || 'Property');
   } catch(e){
-    body.innerHTML = '<div style="padding:20px;color:red">Error: ' + escapeHtml(e.message) + '</div>';
+    toast('Reject failed: ' + e.message);
   }
 }
 
+/* ---------- Doc-form report view ---------- */
+async function openReportView(requestId){
+  if(!currentUser){ toast('Sign in required'); return; }
+  currentViewingReportId = requestId;
+  document.getElementById('reportViewModal').classList.add('open');
+  const body = document.getElementById('reportViewBody');
+  body.innerHTML = '<div class="empty-state">Generating report…</div>';
+
+  try {
+    const { doc, getDoc } = window.FB;
+    const snap = await getDoc(doc(window.FB.db, 'reportRequests', requestId));
+    if(!snap.exists()){ body.innerHTML = '<div class="empty-state">Report not found</div>'; return; }
+    const r = { id: requestId, ...snap.data() };
+
+    // Permission: owner OR editor/admin
+    if(r.requesterUid !== currentUser.uid && !canEdit()){
+      body.innerHTML = '<div class="empty-state">Not authorised</div>';
+      return;
+    }
+    if(r.status !== 'approved' && r.requesterUid === currentUser.uid){
+      body.innerHTML = `<div class="empty-state">Report is <b>${escapeHtml(r.status)}</b>. An editor must approve it first.</div>`;
+      return;
+    }
+
+    const html = buildReportDocHTML(r);
+    body.innerHTML = html;
+    window.__lastReportHTML = html;
+    window.__lastReportName = (r.propertyName || 'report').replace(/[^\w\-]+/g, '_');
+    document.getElementById('reportViewTitle').textContent = 'Valuation Report: ' + (r.propertyName || 'Property');
+  } catch(e){
+    console.error('openReportView:', e);
+    body.innerHTML = '<div class="empty-state">Error: ' + escapeHtml(e.message) + '</div>';
+  }
+}
 function closeReportView(){
   document.getElementById('reportViewModal').classList.remove('open');
   currentViewingReportId = null;
 }
-function printReport(){ window.print(); }
+
+function buildReportDocHTML(r){
+  const s = r.reportSnapshot || {};
+  const issued = new Date().toLocaleDateString();
+  const approvedAt = r.reviewedAt?.toDate ? r.reviewedAt.toDate().toLocaleString() : '—';
+  const row = (k, v) => {
+    const has = v != null && String(v).trim() !== '';
+    return `<tr><td class="k">${escapeHtml(k)}</td><td class="v">${has ? escapeHtml(v) : '—'}</td></tr>`;
+  };
+  const money = v => v != null && v !== '' ? 'GHS ' + Number(v).toLocaleString() : '—';
+  const usd   = v => v != null && v !== '' ? 'USD ' + Number(v).toLocaleString() : '—';
+
+  return `<div class="report-doc">
+    <h1>Property Valuation Report</h1>
+    <div class="report-meta">
+      Report ID: ${escapeHtml(r.id)}<br>
+      Issued: ${escapeHtml(issued)} · Approved: ${escapeHtml(approvedAt)}
+    </div>
+
+    <h2>Property Identification</h2>
+    <table>
+      ${row('Property Name', s.name)}
+      ${row('Developer', s.developer)}
+      ${row('Type', s.type)}
+      ${row('Sub-Type', s.subType)}
+      ${row('Ghana Post GPS', s.gps)}
+      ${row('Street', s.street)}
+      ${row('Neighbourhood / Area', s.area)}
+      ${row('City / Town', s.city)}
+      ${row('Region', s.region)}
+      ${row('Coordinates', (s.lat != null && s.lng != null) ? `${Number(s.lat).toFixed(6)}, ${Number(s.lng).toFixed(6)}` : null)}
+    </table>
+
+    <h2>Accommodation &amp; Site</h2>
+    <table>
+      ${row('Floor Area', s.floorArea != null ? s.floorArea + ' sqm' : null)}
+      ${row('Land Size', s.land != null ? s.land + ' acre' + (s.landSqm != null ? ` (${Number(s.landSqm).toFixed(2)} sqm)` : '') : null)}
+      ${row('Bedrooms', s.bed)}
+      ${row('Bathrooms', s.bath)}
+      ${row('Washrooms', s.wash)}
+      ${row('Total Floors', s.floors)}
+    </table>
+
+    <h2>Tenure &amp; Transaction</h2>
+    <table>
+      ${row('Transaction Type', s.txType)}
+      ${row('Date of Transaction', s.txDate)}
+      ${row('Unexpired Term', s.term != null ? `${s.term} ${s.termUnit || 'years'}` : null)}
+      ${row('Interest', s.interest)}
+      ${row('Title Status', s.titleStatus)}
+      ${row('Arms Length Transaction', s.arms)}
+    </table>
+
+    <h2>Valuation &amp; Pricing</h2>
+    <table>
+      ${row('Amount (GHS)', money(s.amount))}
+      ${row('Amount (USD)', usd(s.amountUsd))}
+      ${row('Data Type', s.dataType)}
+      ${row('Valuation Category', s.dataSubtype)}
+      ${row('Purpose of Valuation', s.purposeOfValuation)}
+      ${row('Basis of Value', s.basisOfValue)}
+      ${row('Method of Valuation', s.methodOfValuation)}
+      ${row('Market Rent', money(s.marketRent))}
+    </table>
+
+    <h2>Notes</h2>
+    <table>
+      ${row('Property Description', s.desc)}
+      ${row('Valuation Notes', s.valuationNotes)}
+      ${row('Source of Data', s.source)}
+    </table>
+
+    <h2>Request Details</h2>
+    <table>
+      ${row('Requested By', r.requesterName)}
+      ${row('Contact', r.requesterContact)}
+      ${row('Reason for Request', r.reason)}
+      ${row('Reviewed By', r.reviewedBy)}
+    </table>
+
+    <div class="footer">
+      This report is generated from a snapshot of the market-data record at the time the request was made.
+      Personal information may be redacted at the discretion of the reviewing editor/admin.
+      © Ghana Property Map — Market Data.
+    </div>
+  </div>`;
+}
+
+function printReport(){
+  const html = window.__lastReportHTML;
+  if(!html){ toast('Nothing to print'); return; }
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>Valuation Report</title>
+    <style>
+      body{font-family:'Segoe UI',Roboto,sans-serif;color:#111;padding:24px;line-height:1.55;max-width:900px;margin:0 auto}
+      h1{font-size:20px;margin:0 0 4px;color:#0b2a4a;border-bottom:2px solid #0b2a4a;padding-bottom:8px}
+      .report-meta{font-size:11px;color:#888;margin-bottom:16px}
+      h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#0b2a4a;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #e5e9ee}
+      table{width:100%;border-collapse:collapse;font-size:12.5px}
+      td{padding:6px 4px;vertical-align:top;border-bottom:1px solid #f5f7fa}
+      td.k{color:#666;font-weight:600;width:40%;white-space:nowrap}
+      td.v{color:#111;word-break:break-word}
+      .footer{margin-top:24px;padding-top:12px;border-top:1px solid #e5e9ee;font-size:10.5px;color:#888;font-style:italic;line-height:1.5}
+    </style></head><body>${html}</body></html>`);
+  w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 250);
+}
 
 function downloadReportHTML(){
-  const body = document.getElementById('reportViewBody');
-  if(!body || !body.innerHTML){ toast('No report to download'); return; }
-  const title = document.getElementById('reportViewTitle').textContent || 'Report';
-  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title><style>
-    body{font-family:Arial,sans-serif;padding:40px;max-width:800px;margin:auto;line-height:1.6;color:#111}
-    h1{font-size:22px;color:#0b2a4a;border-bottom:2px solid #0b2a4a;padding-bottom:8px}
-    h2{font-size:14px;text-transform:uppercase;color:#0b2a4a;margin-top:20px;border-bottom:1px solid #ccc;padding-bottom:4px}
-    table{width:100%;border-collapse:collapse;font-size:13px}
-    td{padding:6px;border-bottom:1px solid #eee}
-    td.k{font-weight:600;color:#555;width:40%}
-    td.v{color:#111}
-    .redacted{background:#fce8e6;color:#c5221f;padding:2px 8px;border-radius:4px;font-weight:700}
-    .report-meta{color:#888;font-size:12px;margin-bottom:16px}
-    .footer{margin-top:30px;padding-top:12px;border-top:1px solid #ccc;font-size:11px;color:#888;font-style:italic}
-  </style></head><body>${body.innerHTML}</body></html>`;
-  downloadBlob(html, title.replace(/[^a-z0-9]/gi, '-').toLowerCase() + '.html', 'text/html');
+  const html = window.__lastReportHTML;
+  if(!html){ toast('Nothing to download'); return; }
+  const name = window.__lastReportName || 'report';
+  const full = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Valuation Report</title>
+    <style>
+      body{font-family:'Segoe UI',Roboto,sans-serif;color:#111;padding:24px;line-height:1.55;max-width:900px;margin:0 auto}
+      h1{font-size:20px;margin:0 0 4px;color:#0b2a4a;border-bottom:2px solid #0b2a4a;padding-bottom:8px}
+      .report-meta{font-size:11px;color:#888;margin-bottom:16px}
+      h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#0b2a4a;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #e5e9ee}
+      table{width:100%;border-collapse:collapse;font-size:12.5px}
+      td{padding:6px 4px;vertical-align:top;border-bottom:1px solid #f5f7fa}
+      td.k{color:#666;font-weight:600;width:40%;white-space:nowrap}
+      td.v{color:#111;word-break:break-word}
+      .footer{margin-top:24px;padding-top:12px;border-top:1px solid #e5e9ee;font-size:10.5px;color:#888;font-style:italic;line-height:1.5}
+    </style></head><body>${html}</body></html>`;
+  downloadBlob(full, name + '.html', 'text/html');
   toast('Report downloaded');
 }
 
+/* ---------- Pending badge ---------- */
 async function updateReportsBadge(){
-  if(!canEdit()){
-    const el = document.getElementById('pendingReportsCount');
-    if(el) el.style.display = 'none';
-    return;
-  }
+  const el = document.getElementById('pendingReportsCount');
+  if(!el) return;
+  if(!canEdit()){ el.style.display = 'none'; return; }
   try {
     const { getDocs, query, collection, where } = window.FB;
     const q = query(collection(window.FB.db, 'reportRequests'), where('status', '==', 'pending'));
     const snap = await getDocs(q);
     const count = snap.size;
-    const el = document.getElementById('pendingReportsCount');
-    if(el){
-      el.textContent = count;
-      el.style.display = count > 0 ? 'inline-block' : 'none';
-    }
-  } catch(e){ console.warn('badge:', e); }
+    el.textContent = count;
+    el.style.display = count > 0 ? 'inline-block' : 'none';
+  } catch(e){
+    // index not yet created — silently ignore
+    el.style.display = 'none';
+  }
 }
 
-const _origOpenInspector = openInspector;
-window.openInspector = async function(id){
-  if(currentUser){
-    try {
-      const { getDocs, query, collection, where } = window.FB;
-      const q = query(collection(window.FB.db, 'reportRequests'), where('requestedBy', '==', currentUser.uid));
-      const snap = await getDocs(q);
-      myReportRequestsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    } catch(e){}
-  }
-  _origOpenInspector(id);
-};
-
+/* ============================================================
+   INIT
+   ============================================================ */
 initMap();
 refresh();
 fetchFxRate(false);
 updateAuthUI();
 updatePermissions();
 
+/* ---------- Share-link importer ---------- */
 if(location.hash.startsWith('#map=') || location.hash.startsWith('#data=')){
   try {
     const raw = location.hash.slice(location.hash.indexOf('=') + 1);
@@ -2394,3 +2583,4 @@ if(location.hash.startsWith('#map=') || location.hash.startsWith('#data=')){
 </script>
 </body>
 </html>
+            
