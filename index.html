@@ -239,7 +239,8 @@ body.role-editor [data-requires-admin]{display:none!important}
       </div>
       <div class="menu-section">
         <h4>Reports</h4>
-        <button class="menu-item" onclick="closeMenu();openMyReportRequests()" data-requires-viewer-only><span class="mi-icon">📄</span><span class="mi-label">My Report Requests<span class="mi-hint">Track your requests</span></span></button>
+        <button class="menu-item" onclick="closeMenu();openEdit(null, null, 'report')"><span class="mi-icon">📝</span><span class="mi-label">Report a Building<span class="mi-hint">Submit property data for review</span></span></button>
+        <button class="menu-item" onclick="closeMenu();openMyReportRequests()"><span class="mi-icon">📄</span><span class="mi-label">My Report Requests<span class="mi-hint">Track your requests</span></span></button>
         <button class="menu-item" onclick="closeMenu();openReportRequests()" data-requires-report-review><span class="mi-icon">📋</span><span class="mi-label">Report Requests<span class="mi-hint">Review viewer requests</span><span class="badge-count" id="pendingReportsCount" style="display:none">0</span></span></button>
       </div>
       <div class="menu-section">
@@ -288,6 +289,7 @@ body.role-editor [data-requires-admin]{display:none!important}
     <div class="adding-banner">Click on the map to place the property pin</div>
     <div class="fab-stack">
       <div class="fab-wrap" data-requires-edit><span class="fab-label">Add Property</span><button class="fab primary" onclick="toggleAddPin()" title="Add Property">➕</button></div>
+      <div class="fab-wrap"><span class="fab-label">Report a Building</span><button class="fab" onclick="openEdit(null, null, 'report')" title="Report a building">📝</button></div>
       <div class="fab-wrap"><span class="fab-label">My Location</span><button class="fab" onclick="useMyLocation()" title="My location">📍</button></div>
       <div class="fab-wrap"><span class="fab-label">Fit All Pins</span><button class="fab" onclick="fitAll()" title="Fit all">🎯</button></div>
       <div class="fab-wrap"><span class="fab-label" id="fabSatLabel">Satellite View</span><button class="fab" id="fabSatBtn" onclick="toggleBasemap()" title="Toggle satellite">🛰️</button></div>
@@ -320,6 +322,15 @@ body.role-editor [data-requires-admin]{display:none!important}
     <div class="card-head"><div class="ttl" id="editTitle">Add Property</div><div class="actions"><button onclick="closeEditor()">✕</button></div></div>
     <div class="card-body">
       <div class="form-grid">
+
+        <!-- ===== REPORTER SECTION (only visible in report mode) ===== -->
+        <div id="reportMetaSection" style="display:none; grid-column:1/-1">
+          <div class="section-title" style="margin-top:0">Reporter Information (censored on submit)</div>
+          <div class="field full"><label>Your Full Name <span class="required-star">*</span></label><input id="repName" maxlength="120" autocomplete="off" placeholder="e.g. Ama Serwaa"><div class="err" id="errRepName">Required</div></div>
+          <div class="field full"><label>Contact (Email or Phone) <span class="required-star">*</span></label><input id="repContact" maxlength="120" autocomplete="off" placeholder="e.g. ama@example.com or 0244000000"><div class="err" id="errRepContact">Required</div></div>
+          <div class="field full"><label>Reason / Source of Data <span class="required-star">*</span></label><textarea id="repReason" rows="2" maxlength="500" placeholder="e.g. Recently purchased; observed listing; site visit"></textarea><div class="err" id="errRepReason">Required</div></div>
+        </div>
+
         <div class="section-title">Property</div>
         <div class="field full"><label>Property Name <span class="required-star">*</span></label><input id="eName" placeholder="e.g. Sunset Villa" autocomplete="off" maxlength="120"><div class="err" id="errName">Required (1–120 characters)</div></div>
         <div class="field"><label>Developer</label><input id="eDev" placeholder="e.g. Gold Fields Estates" autocomplete="off" maxlength="120"></div>
@@ -512,7 +523,8 @@ body.role-editor [data-requires-admin]{display:none!important}
     </div>
   </div>
 </div>
-            <div class="overlay" id="manageUsersModal" onclick="if(event.target===this)closeManageUsers()">
+
+<div class="overlay" id="manageUsersModal" onclick="if(event.target===this)closeManageUsers()">
   <div class="card" onclick="event.stopPropagation()">
     <div class="card-head"><div class="ttl">👥 Manage Users</div><div class="actions"><button onclick="closeManageUsers()">✕</button></div></div>
     <div class="card-body" id="manageUsersBody"></div>
@@ -657,9 +669,9 @@ body.role-editor [data-requires-admin]{display:none!important}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-/* ============================================================
-   CONSTANTS + GLOBAL STATE
-   ============================================================ */
+/* =========================================================================
+   GHANA PROPERTY MAP — FULL SCRIPT (with report workflow)
+   ========================================================================= */
 const LS_LOCS = 'gh_locs_v1';
 const LS_FX = 'gh_fx_v1';
 const REGIONS = ["Greater Accra","Ashanti","Western","Central","Eastern","Volta","Northern","Upper East","Upper West","Bono","Bono East","Ahafo","Western North","Oti","Savannah","North East"];
@@ -678,6 +690,13 @@ let unsubProps = null;
 let seedAttempted = false;
 let saving = false;
 function canEdit(){ return isAdmin || isEditor; }
+
+/* ---- escapeHtml (used everywhere) ---- */
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
 
 const GH_LOCS = {
   "Greater Accra": {
@@ -733,24 +752,22 @@ const GH_LOCS = {
 };
 
 let props = [];
+props.__reportCache = {};
 let map, markerLayer, baseLayer = null, baseLayerType = 'street';
 let filters = { tx:null, region:null };
 let addingMode = false, currentId = null, pendingPin = null;
 let currentType = '', currentStep = 1;
+let editorMode = 'property';
 
-/* ============================================================
-   UI HELPERS
-   ============================================================ */
-function escapeHtml(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._tid); t._tid = setTimeout(() => t.classList.remove('show'), 3200); }
-function downloadBlob(data, filename, mime){
-  const blob = data instanceof Blob ? data : new Blob([data], { type: mime || 'application/octet-stream' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 3000);
+/* ------------ UI helpers ------------ */
+function toast(msg){
+  const t = document.getElementById('toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove('show'), 2600);
 }
-
 function toggleMenu(e){ if(e) e.stopPropagation(); document.getElementById('menuPanel').classList.toggle('open'); }
 function closeMenu(){ document.getElementById('menuPanel').classList.remove('open'); }
 function openMenuFromFab(e){
@@ -765,9 +782,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); });
 
-/* ============================================================
-   FX RATES
-   ============================================================ */
+/* ------------ FX ------------ */
 async function fetchFxRate(force){
   const rateEl = document.getElementById('fxRate');
   if(rateEl) rateEl.textContent = 'loading…';
@@ -822,9 +837,7 @@ function onAmountInput(which){
   suppressAmountSync = false;
 }
 
-/* ============================================================
-   MAP
-   ============================================================ */
+/* ------------ Map ------------ */
 const TILE_LAYERS = {
   street: { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 },
   satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri, Maxar, Earthstar Geographics', maxZoom: 19 }
@@ -892,9 +905,7 @@ function useMyLocation(){
   }, () => toast('Could not get location'));
 }
 
-/* ============================================================
-   FILTER / RENDER
-   ============================================================ */
+/* ------------ Filter / render ------------ */
 function getVisible(){
   const q = document.getElementById('searchBox').value.toLowerCase().trim();
   return props.filter(p => {
@@ -947,24 +958,17 @@ function renderStats(visible){
 function toggleTx(tx){ filters.tx = filters.tx === tx ? null : tx; refresh(); }
 function toggleRegion(r){ filters.region = filters.region === r ? null : r; refresh(); }
 
+/* ------------ Formatting helpers ------------ */
 function fmtLand(p){ if(p.land == null) return null; return `${p.land} acre (${p.landSqm ? Number(p.landSqm).toFixed(2) + ' sqm' : ''})`.trim(); }
 function fmtFloorArea(p){ return p.floorArea != null ? `${p.floorArea} sqm` : null; }
 function fmtTerm(p){ return p.term != null ? `${p.term} ${p.termUnit || 'years'}` : null; }
 
-/* ============================================================
-   INSPECTOR (async — loads report cache)
-   ============================================================ */
+/* ------------ Inspector ------------ */
 async function openInspector(id){
   const p = props.find(x => x.id === id); if(!p) return;
   currentId = id;
-  if(currentUser){
-    try {
-      const { getDocs, query, collection, where } = window.FB;
-      const q = query(collection(window.FB.db, 'reportRequests'), where('requestedBy', '==', currentUser.uid));
-      const snap = await getDocs(q);
-      myReportRequestsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    } catch(e){ console.warn('report cache:', e); }
-  }
+  try { await loadReportCacheFor(p.id); } catch(e){ console.warn(e); }
+
   document.getElementById('inspTitle').textContent = p.name || 'Property';
   const sub = p.type === 'Residential' ? p.resSub : p.comSub;
   const rows = [
@@ -1001,9 +1005,8 @@ async function openInspector(id){
   });
   html += '</table>';
 
-  if(p.dataType === 'Valuation Opinion'){
-    html += renderReportActionsForInspector(p);
-  }
+  // Always show report actions (any property, any user)
+  html += renderReportActionsForInspector(p);
 
   if(p.lat != null && p.lng != null){
     html += `<div class="loc-bar"><div>📍 near ${escapeHtml(p.area || 'unknown')}, ${escapeHtml(p.region || '')}</div><div class="coords">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)} <a href="https://www.google.com/maps?q=${p.lat},${p.lng}" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a></div></div>`;
@@ -1024,9 +1027,7 @@ async function deleteCurrent(){
   } catch(e){ toast('Delete failed: ' + e.message); }
 }
 
-/* ============================================================
-   LOCATION SUGGESTIONS
-   ============================================================ */
+/* ------------ Location suggester ------------ */
 const PREFIX_LOOKUP = {
   'acc':['Accra','Achimota'], 'kum':['Kumasi','Kumawu'], 'leg':['Legon','East Legon','West Legon'],
   'kan':['Kanda'], 'osu':['Osu'], 'mad':['Madina'], 'spin':['Spintex'], 'tem':['Tema'],
@@ -1176,9 +1177,7 @@ function onStreetPicked(s){
   }
 }
 
-/* ============================================================
-   GPS / HINTS
-   ============================================================ */
+/* ------------ Form helpers ------------ */
 function formatGps(input){
   let v = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   let out = '';
@@ -1212,9 +1211,6 @@ document.addEventListener('input', e => {
   if(e.target.id === 'rLand' || e.target.id === 'cLand') updateLandHints();
 });
 
-/* ============================================================
-   WIZARD
-   ============================================================ */
 function showStep(n){
   currentStep = n;
   document.querySelectorAll('.wiz-step').forEach(el => el.classList.remove('active'));
@@ -1268,6 +1264,7 @@ function wizBack(step){ if(step === 2) showStep(1); else if(step === 3) showStep
 function onTxTypeChange(){
   document.getElementById('amountStar').style.display = (document.getElementById('eTxType').value === 'Sale') ? 'inline' : 'none';
 }
+
 function onDataTypeChange(){
   const isV = document.getElementById('eDataType').value === 'Valuation Opinion';
   document.getElementById('valuationSectionTitle').style.display = isV ? '' : 'none';
@@ -1309,66 +1306,85 @@ function onMarketRentInput(){
   }
 }
 
-/* ============================================================
-   EDITOR OPEN/SAVE
-   ============================================================ */
-function openEdit(p, pinLatLng){
-  if(!canEdit()){ toast(currentUser ? 'Editor or admin required' : 'Sign in to add/edit'); return; }
-  document.getElementById('editTitle').textContent = p ? 'Edit Property' : 'Add Property';
+/* ------------ openEdit (supports report mode) ------------ */
+function openEdit(p, pinLatLng, mode){
+  editorMode = (mode === 'report') ? 'report' : 'property';
+  const isReport = editorMode === 'report';
+
+  if(isReport && !currentUser){ toast('Sign in to submit a report'); return; }
+  if(!isReport && !canEdit()){ toast(currentUser ? 'Editor or admin required' : 'Sign in to add/edit'); return; }
+
+  // Reporter section
+  document.getElementById('reportMetaSection').style.display = isReport ? 'block' : 'none';
+  if(isReport){
+    document.getElementById('repName').value = currentUser.displayName || '';
+    document.getElementById('repContact').value = currentUser.email || '';
+    document.getElementById('repReason').value = '';
+    document.querySelectorAll('#reportMetaSection .err').forEach(e => e.classList.remove('show'));
+    document.querySelectorAll('#reportMetaSection .invalid').forEach(e => e.classList.remove('invalid'));
+  }
+
+  // Title + save button text
+  document.getElementById('editTitle').textContent = isReport ? 'Report a Building' : (p ? 'Edit Property' : 'Add Property');
+  const saveBtn = document.querySelector('#editor .card-foot .b-green');
+  if(saveBtn) saveBtn.textContent = isReport ? '📤 Submit Report' : '💾 Save Property';
+
+  // In report mode, ignore p (fresh form)
+  const src = isReport ? null : p;
   const f = id => document.getElementById(id);
-  f('eName').value = p?.name || '';
-  f('eDev').value = p?.developer || '';
-  f('eRegion').value = p?.region || '';
-  f('eCity').value = p?.city || '';
-  f('eArea').value = p?.area || '';
-  f('eStreet').value = p?.street || '';
-  f('eGps').value = p?.gps || '';
-  f('eLat').value = (p?.lat ?? pinLatLng?.lat ?? '').toString();
-  f('eLng').value = (p?.lng ?? pinLatLng?.lng ?? '').toString();
-  f('eFloorArea').value = p?.floorArea ?? '';
-  f('eResSub').value = p?.resSub || '';
-  f('eComSub').value = p?.comSub || '';
-  f('eBed').value = p?.bed ?? '';
-  f('eBath').value = p?.bath ?? '';
-  f('eWash').value = p?.wash ?? '';
-  f('eFloors').value = p?.floors ?? '';
-  f('cWash').value = p?.type === 'Commercial' ? (p.wash ?? '') : '';
-  f('cFloors').value = p?.type === 'Commercial' ? (p.floors ?? '') : '';
-  f('cLand').value = p?.type === 'Commercial' ? (p.land ?? '') : '';
-  f('rLand').value = p?.type === 'Residential' ? (p.land ?? '') : '';
-  f('eTxType').value = p?.txType || 'Sale';
-  f('eTxDate').value = p?.txDate || '';
-  f('eTerm').value = p?.term ?? '';
-  f('eTermUnit').value = p?.termUnit || 'years';
-  f('eInterest').value = p?.interest || '';
-  f('eTitleStatus').value = p?.titleStatus || '';
-  f('eArms').value = p?.arms || '';
-  f('eAmount').value = p?.amount ?? '';
-  f('eAmountUsd').value = p?.amountUsd ?? '';
-  f('eDesc').value = p?.desc || '';
-  f('eSource').value = p?.source || '';
-  f('eDataType').value = p?.dataType || '';
-  f('eValuationSubtype').value = p?.dataSubtype || '';
-  f('ePurposeOfValuation').value = p?.purposeOfValuation || '';
-  f('eBasisOfValue').value = p?.basisOfValue || '';
-  f('eMethodOfValuation').value = p?.methodOfValuation || '';
-  f('eMarketRent').value = p?.marketRent ?? '';
-  f('eValuationNotes').value = p?.valuationNotes || '';
+  f('eName').value = src?.name || '';
+  f('eDev').value = src?.developer || '';
+  f('eRegion').value = src?.region || '';
+  f('eCity').value = src?.city || '';
+  f('eArea').value = src?.area || '';
+  f('eStreet').value = src?.street || '';
+  f('eGps').value = src?.gps || '';
+  f('eLat').value = ((src?.lat ?? pinLatLng?.lat) ?? '').toString();
+  f('eLng').value = ((src?.lng ?? pinLatLng?.lng) ?? '').toString();
+  f('eFloorArea').value = src?.floorArea ?? '';
+  f('eResSub').value = src?.resSub || '';
+  f('eComSub').value = src?.comSub || '';
+  f('eBed').value = src?.bed ?? '';
+  f('eBath').value = src?.bath ?? '';
+  f('eWash').value = src?.wash ?? '';
+  f('eFloors').value = src?.floors ?? '';
+  f('cWash').value = src?.type === 'Commercial' ? (src.wash ?? '') : '';
+  f('cFloors').value = src?.type === 'Commercial' ? (src.floors ?? '') : '';
+  f('cLand').value = src?.type === 'Commercial' ? (src.land ?? '') : '';
+  f('rLand').value = src?.type === 'Residential' ? (src.land ?? '') : '';
+  f('eTxType').value = src?.txType || 'Sale';
+  f('eTxDate').value = src?.txDate || '';
+  f('eTerm').value = src?.term ?? '';
+  f('eTermUnit').value = src?.termUnit || 'years';
+  f('eInterest').value = src?.interest || '';
+  f('eTitleStatus').value = src?.titleStatus || '';
+  f('eArms').value = src?.arms || '';
+  f('eAmount').value = src?.amount ?? '';
+  f('eAmountUsd').value = src?.amountUsd ?? '';
+  f('eDesc').value = src?.desc || '';
+  f('eSource').value = src?.source || '';
+  f('eDataType').value = src?.dataType || '';
+  f('eValuationSubtype').value = src?.dataSubtype || '';
+  f('ePurposeOfValuation').value = src?.purposeOfValuation || '';
+  f('eBasisOfValue').value = src?.basisOfValue || '';
+  f('eMethodOfValuation').value = src?.methodOfValuation || '';
+  f('eMarketRent').value = src?.marketRent ?? '';
+  f('eValuationNotes').value = src?.valuationNotes || '';
   document.querySelectorAll('#editor .err').forEach(e => e.classList.remove('show'));
   document.querySelectorAll('#editor .invalid').forEach(e => e.classList.remove('invalid'));
-  document.getElementById('editor').dataset.editId = p?.id || '';
+  document.getElementById('editor').dataset.editId = src?.id || '';
   document.getElementById('editor').classList.add('open');
 
-  currentType = p?.type || '';
+  currentType = src?.type || '';
   if(currentType){
     pickType(currentType);
-    if(currentType === 'Residential' && p?.resSub){
+    if(currentType === 'Residential' && src?.resSub){
       document.getElementById('wiz2NextRes').disabled = false;
-      document.getElementById('resDetailsSub').textContent = `Residential ${p.resSub}`;
+      document.getElementById('resDetailsSub').textContent = `Residential ${src.resSub}`;
       showStep(3);
-    } else if(currentType === 'Commercial' && p?.comSub){
+    } else if(currentType === 'Commercial' && src?.comSub){
       document.getElementById('wiz2NextCom').disabled = false;
-      document.getElementById('comDetailsSub').textContent = `Commercial ${p.comSub}`;
+      document.getElementById('comDetailsSub').textContent = `Commercial ${src.comSub}`;
       showStep(3);
     } else {
       showStep(2);
@@ -1392,8 +1408,13 @@ function openEdit(p, pinLatLng){
   onMarketRentInput();
   setTimeout(() => document.getElementById('eName').focus(), 100);
 }
-function closeEditor(){ document.getElementById('editor').classList.remove('open'); pendingPin = null; }
+function closeEditor(){
+  document.getElementById('editor').classList.remove('open');
+  pendingPin = null;
+  editorMode = 'property';
+}
 
+/* ------------ validation helpers ------------ */
 function numInRange(el, min, max, label, errs){
   if(el.value.trim() === '') return null;
   const v = Number(el.value);
@@ -1416,9 +1437,8 @@ function intInRange(el, min, max, label, errs){
   return v;
 }
 
-async function saveEditor(){
-  if(saving) return;
-  if(!canEdit()){ toast('Editor or admin required'); return; }
+/* ------------ Extract property form data ------------ */
+function readPropertyForm(){
   const f = id => document.getElementById(id).value.trim();
   const errs = [];
   document.querySelectorAll('#editor .err').forEach(e => e.classList.remove('show'));
@@ -1523,36 +1543,44 @@ async function saveEditor(){
     }
   }
 
-  if(errs.length){ toast('⚠️ ' + errs[0]); return; }
+  if(errs.length){ toast('⚠️ ' + errs[0]); return null; }
 
   const landSqm = land != null ? +(land * ACRE_TO_SQM).toFixed(2) : null;
-  const editId = document.getElementById('editor').dataset.editId;
-  const existing = editId ? props.find(p => p.id === editId) : null;
-
-  const rec = {
-    id: editId || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+  return {
     name: f('eName'), developer: f('eDev'), type: currentType,
     resSub: currentType === 'Residential' ? resSub : '',
     comSub: currentType === 'Commercial' ? comSub : '',
-    region: f('eRegion'), city: f('eCity'), area: f('eArea'), street: f('eStreet'), gps: gps,
+    region: f('eRegion'), city: f('eCity'), area: f('eArea'), street: f('eStreet'), gps,
     lat, lng, bed, bath, wash, floors, floorArea, land, landSqm,
     txType, txDate: f('eTxDate'),
     term: intInRange(document.getElementById('eTerm'), 0, 999, 'Unexpired Term', []) ?? null,
     termUnit: document.getElementById('eTermUnit').value,
-    interest: f('eInterest'),
-    titleStatus: f('eTitleStatus'),
-    arms: f('eArms'),
-    amount, amountUsd,
-    desc: f('eDesc'),
-    source: f('eSource'),
-    dataType,
+    interest: f('eInterest'), titleStatus: f('eTitleStatus'), arms: f('eArms'),
+    amount, amountUsd, desc: f('eDesc'), source: f('eSource'), dataType,
     dataSubtype: dataType === 'Valuation Opinion' ? f('eValuationSubtype') : '',
     purposeOfValuation: dataType === 'Valuation Opinion' ? f('ePurposeOfValuation') : '',
     basisOfValue: dataType === 'Valuation Opinion' ? f('eBasisOfValue') : '',
     methodOfValuation: dataType === 'Valuation Opinion' ? f('eMethodOfValuation') : '',
     marketRent: dataType === 'Valuation Opinion' && f('eBasisOfValue') === 'Market Rent' && f('eMarketRent')
       ? Number(f('eMarketRent')) : null,
-    valuationNotes: dataType === 'Valuation Opinion' ? f('eValuationNotes') : '',
+    valuationNotes: dataType === 'Valuation Opinion' ? f('eValuationNotes') : ''
+  };
+}
+
+/* ------------ saveEditor (branches) ------------ */
+async function saveEditor(){
+  if(editorMode === 'report') return submitReportFromEditor();
+  if(saving) return;
+  if(!canEdit()){ toast('Editor or admin required'); return; }
+
+  const formData = readPropertyForm();
+  if(!formData) return;
+
+  const editId = document.getElementById('editor').dataset.editId;
+  const existing = editId ? props.find(p => p.id === editId) : null;
+  const rec = {
+    id: editId || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7)),
+    ...formData,
     createdAt: existing?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     updatedBy: currentUser ? currentUser.email : ''
@@ -1571,8 +1599,664 @@ async function saveEditor(){
   }
 }
 
+/* ------------ submitReportFromEditor ------------ */
+async function submitReportFromEditor(){
+  if(!currentUser){ toast('Sign in to submit'); return; }
+  if(saving) return;
+
+  const rName    = document.getElementById('repName').value.trim();
+  const rContact = document.getElementById('repContact').value.trim();
+  const rReason  = document.getElementById('repReason').value.trim();
+  let rOk = true;
+  [['repName','errRepName',rName],['repContact','errRepContact',rContact],['repReason','errRepReason',rReason]]
+    .forEach(([id,err,val]) => {
+      const el = document.getElementById(id), e = document.getElementById(err);
+      if(!val){ el.classList.add('invalid'); e.classList.add('show'); rOk = false; }
+      else { el.classList.remove('invalid'); e.classList.remove('show'); }
+    });
+  if(!rOk){ toast('⚠️ Please fill reporter info'); return; }
+
+  const formData = readPropertyForm();
+  if(!formData) return;
+
+  const { addDoc, collection, doc, setDoc, serverTimestamp } = window.FB;
+  const snapshot = { ...formData };
+
+  const report = {
+    kind: 'submission',
+    propertyId: null,
+    propertyName: formData.name,
+    region: formData.region,
+    area: formData.area,
+    requesterUid: currentUser.uid,
+    requesterEmail: currentUser.email || '',
+    requesterName: CENSOR_PLACEHOLDER,
+    requesterContact: CENSOR_PLACEHOLDER,
+    reason: CENSOR_PLACEHOLDER,
+    status: 'pending',
+    createdAt: serverTimestamp(),
+    censorFields: { requesterName:true, requesterContact:true, reason:true },
+    reportSnapshot: snapshot
+  };
+
+  saving = true;
+  try {
+    const ref = await addDoc(collection(window.FB.db, REPORTS_COL), report);
+    await setDoc(doc(window.FB.db, REPORTS_COL, ref.id, 'private', 'raw'), {
+      requesterName: rName,
+      requesterContact: rContact,
+      reason: rReason,
+      savedAt: serverTimestamp()
+    });
+    closeEditor();
+    toast('✓ Report submitted — an editor will review & merge');
+    if(document.getElementById('myReportsModal')?.classList.contains('open')) loadMyReports();
+  } catch(e){
+    console.error('submitReportFromEditor', e);
+    toast('Submit failed: ' + e.message);
+  } finally {
+    saving = false;
+  }
+}
+
 /* ============================================================
-   EXPORTS
+   REPORT MODULE — requests, review, merge, view
+   ============================================================ */
+const REPORTS_COL = 'reportRequests';
+let currentReportPropertyId = null;
+let currentReportId = null;
+let currentReportRequest = null;
+let currentReportRaw = null;
+let pendingReportsUnsub = null;
+let unsubMyReports = null;
+const CENSOR_PLACEHOLDER = '[REDACTED]';
+function censorText(v){ return (v && String(v).trim()) ? CENSOR_PLACEHOLDER : ''; }
+
+async function loadReportCacheFor(propertyId){
+  if(!currentUser || !propertyId) return;
+  const { collection, query, where, getDocs, limit } = window.FB;
+  const q = query(
+    collection(window.FB.db, REPORTS_COL),
+    where('propertyId', '==', propertyId),
+    where('requesterUid', '==', currentUser.uid),
+    limit(1)
+  );
+  const snap = await getDocs(q);
+  if(!snap.empty){
+    const d = snap.docs[0];
+    props.__reportCache[propertyId] = { id: d.id, ...d.data() };
+  } else {
+    delete props.__reportCache[propertyId];
+  }
+}
+
+function renderReportActionsForInspector(p){
+  if(!p) return '';
+  const existing = props.__reportCache?.[p.id];
+  let btn = '';
+  if(existing && existing.status === 'approved'){
+    btn = `<button class="view-report" onclick="openReportView('${existing.id}')">📄 View Approved Report</button>`;
+  } else if(existing && existing.status === 'pending'){
+    btn = `<div class="status-badge">⏳ Report pending review</div>`;
+  } else if(!currentUser){
+    btn = `<button class="request-report" onclick="toast('Sign in to request a report')">🔐 Sign in to Request Report</button>`;
+  } else {
+    btn = `<button class="request-report" onclick="openRequestReport('${p.id}')">📋 Request Valuation Report</button>`;
+  }
+  return `<div class="insp-extra-actions">${btn}</div>`;
+}
+
+function openRequestReport(propertyId){
+  const p = props.find(x => x.id === propertyId);
+  if(!p){ toast('Property not found'); return; }
+  if(!currentUser){ toast('Sign in to request a report'); return; }
+  currentReportPropertyId = propertyId;
+  document.getElementById('requestReportProperty').innerHTML =
+    `<b>${escapeHtml(p.name || 'Property')}</b><br>` +
+    `${escapeHtml(p.area || '')}${p.region ? ', ' + escapeHtml(p.region) : ''}` +
+    (p.txType ? ` · ${escapeHtml(p.txType)}` : '');
+  if(currentUser.displayName) document.getElementById('rrName').value = currentUser.displayName;
+  if(currentUser.email)       document.getElementById('rrContact').value = currentUser.email;
+  document.getElementById('rrReason').value = '';
+  document.querySelectorAll('#requestReportModal .err').forEach(e => e.classList.remove('show'));
+  document.querySelectorAll('#requestReportModal .invalid').forEach(e => e.classList.remove('invalid'));
+  document.getElementById('requestReportModal').classList.add('open');
+}
+function closeRequestReport(){
+  document.getElementById('requestReportModal').classList.remove('open');
+  currentReportPropertyId = null;
+}
+async function submitReportRequest(){
+  const name    = document.getElementById('rrName').value.trim();
+  const contact = document.getElementById('rrContact').value.trim();
+  const reason  = document.getElementById('rrReason').value.trim();
+  let ok = true;
+  [['rrName','errRrName',name],['rrContact','errRrContact',contact],['rrReason','errRrReason',reason]]
+    .forEach(([id,err,val]) => {
+      const el = document.getElementById(id), e = document.getElementById(err);
+      if(!val){ el.classList.add('invalid'); e.classList.add('show'); ok = false; }
+      else { el.classList.remove('invalid'); e.classList.remove('show'); }
+    });
+  if(!ok) return;
+  const p = props.find(x => x.id === currentReportPropertyId);
+  if(!p){ toast('Property not found'); return; }
+  const snapshot = {
+    name:p.name, developer:p.developer, type:p.type,
+    subType: p.type === 'Residential' ? p.resSub : p.comSub,
+    region:p.region, city:p.city, area:p.area, street:p.street, gps:p.gps,
+    lat:p.lat, lng:p.lng, bed:p.bed, bath:p.bath, wash:p.wash, floors:p.floors,
+    floorArea:p.floorArea, land:p.land, landSqm:p.landSqm,
+    txType:p.txType, txDate:p.txDate, term:p.term, termUnit:p.termUnit,
+    interest:p.interest, titleStatus:p.titleStatus, arms:p.arms,
+    amount:p.amount, amountUsd:p.amountUsd, desc:p.desc, source:p.source,
+    dataType:p.dataType, dataSubtype:p.dataSubtype,
+    purposeOfValuation:p.purposeOfValuation, basisOfValue:p.basisOfValue,
+    methodOfValuation:p.methodOfValuation, marketRent:p.marketRent,
+    valuationNotes:p.valuationNotes
+  };
+  const { addDoc, collection, doc, setDoc, serverTimestamp } = window.FB;
+  const censored = {
+    kind: 'request',
+    propertyId: p.id, propertyName: p.name || '',
+    region: p.region || '', area: p.area || '',
+    requesterUid: currentUser.uid, requesterEmail: currentUser.email || '',
+    requesterName: censorText(name), requesterContact: censorText(contact), reason: censorText(reason),
+    status: 'pending', createdAt: serverTimestamp(),
+    censorFields: { requesterName:true, requesterContact:true, reason:true },
+    reportSnapshot: snapshot
+  };
+  try {
+    const ref = await addDoc(collection(window.FB.db, REPORTS_COL), censored);
+    await setDoc(doc(window.FB.db, REPORTS_COL, ref.id, 'private', 'raw'), {
+      requesterName: name, requesterContact: contact, reason: reason, savedAt: serverTimestamp()
+    });
+    closeRequestReport();
+    toast('✓ Request sent — an editor will review it');
+  } catch(e){ toast('Request failed: ' + e.message); }
+}
+
+function openReportRequests(){
+  if(!isAdmin && !isEditor){ toast('Editor or admin required'); return; }
+  document.getElementById('reportRequestsModal').classList.add('open');
+  loadReportRequests();
+}
+function closeReportRequests(){
+  document.getElementById('reportRequestsModal').classList.remove('open');
+}
+async function loadReportRequests(){
+  const { collection, query, orderBy, onSnapshot } = window.FB;
+  const body = document.getElementById('reportRequestsBody');
+  body.innerHTML = '<div class="empty-state">Loading…</div>';
+  if(pendingReportsUnsub){ pendingReportsUnsub(); pendingReportsUnsub = null; }
+  const q = query(collection(window.FB.db, REPORTS_COL), orderBy('createdAt', 'desc'));
+  pendingReportsUnsub = onSnapshot(q, snap => {
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    updatePendingReportsBadge(list);
+    body.innerHTML = list.length ? list.map(reportRequestCard).join('') :
+      '<div class="empty-state">No report requests yet.</div>';
+  }, err => {
+    body.innerHTML = `<div class="empty-state">Error: ${escapeHtml(err.message)}</div>`;
+  });
+}
+function updatePendingReportsBadge(list){
+  const n = list.filter(r => r.status === 'pending').length;
+  const el = document.getElementById('pendingReportsCount');
+  if(el){ el.textContent = n; el.style.display = n ? 'inline-block' : 'none'; }
+}
+function reportRequestCard(r){
+  const status = r.status || 'pending';
+  const when = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : '—';
+  const kind = r.kind === 'submission' ? '📥 New submission' : '📄 Request';
+  return `<div class="report-card">
+    <div class="rc-head">
+      <div>
+        <div class="rc-title">${escapeHtml(r.propertyName || 'Property')}</div>
+        <div class="rc-meta">
+          ${kind} · ${escapeHtml(r.area || '')}${r.region ? ', ' + escapeHtml(r.region) : ''}<br>
+          Requested ${escapeHtml(when)} by ${escapeHtml(r.requesterEmail || '')}
+        </div>
+      </div>
+      <span class="report-status ${status}">${status}</span>
+    </div>
+    <div class="rc-body">
+      <b>Name:</b> ${escapeHtml(r.requesterName || '')}<br>
+      <b>Contact:</b> ${escapeHtml(r.requesterContact || '')}<br>
+      <b>Reason:</b> ${escapeHtml(r.reason || '')}
+    </div>
+    <div class="rc-actions">
+      <button class="view" onclick="openReportReview('${r.id}')">Review</button>
+    </div>
+  </div>`;
+}
+
+async function openReportReview(id){
+  if(!isAdmin && !isEditor){ toast('Editor or admin required'); return; }
+  currentReportId = id;
+  const { doc, getDoc } = window.FB;
+  const body = document.getElementById('reportReviewBody');
+  body.innerHTML = '<div class="empty-state">Loading…</div>';
+  document.getElementById('reportReviewModal').classList.add('open');
+  try {
+    const snap = await getDoc(doc(window.FB.db, REPORTS_COL, id));
+    if(!snap.exists()){ body.innerHTML = '<div class="empty-state">Not found</div>'; return; }
+    currentReportRequest = { id, ...snap.data() };
+    const rawSnap = await getDoc(doc(window.FB.db, REPORTS_COL, id, 'private', 'raw'));
+    currentReportRaw = rawSnap.exists() ? rawSnap.data() : null;
+    document.getElementById('reportReviewTitle').textContent =
+      (currentReportRequest.kind === 'submission' ? 'Review Submission · ' : 'Review Request · ') +
+      (currentReportRequest.propertyName || 'Property');
+
+    const cf = currentReportRequest.censorFields || {};
+    const rawName    = currentReportRaw?.requesterName    ?? currentReportRequest.requesterName    ?? '';
+    const rawContact = currentReportRaw?.requesterContact ?? currentReportRequest.requesterContact ?? '';
+    const rawReason  = currentReportRaw?.reason           ?? currentReportRequest.reason           ?? '';
+    const s = currentReportRequest.reportSnapshot || {};
+
+    body.innerHTML = `
+      <div class="section-title" style="margin-top:0">Reporter (censored by default)</div>
+      ${censorRow('censorName', 'Full Name', rawName, cf.requesterName !== false)}
+      ${censorRow('censorContact', 'Contact', rawContact, cf.requesterContact !== false)}
+      ${censorRow('censorReason', 'Reason / Source', rawReason, cf.reason !== false)}
+
+      ${currentReportRequest.kind === 'submission' ? `
+        <div class="section-title">Property Data (editable — will be merged)</div>
+        <div class="form-grid">${reviewPropertyFormHTML(s)}</div>
+
+        <div class="section-title">Merge Target</div>
+        <div class="field full">
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="radio" name="mergeMode" value="new" checked> Create as NEW property</label>
+        </div>
+        <div class="field full">
+          <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="radio" name="mergeMode" value="existing"> Merge INTO an existing property</label>
+          <select id="mergeExistingId">
+            <option value="">— select existing —</option>
+            ${props.filter(x => x.id).sort((a,b) => (a.name||'').localeCompare(b.name||'')).map(p =>
+              `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name||'Untitled')} — ${escapeHtml(p.area||'')}</option>`
+            ).join('')}
+          </select>
+        </div>
+      ` : `
+        <div class="section-title">Property Snapshot (read-only)</div>
+        <div style="font-size:12px;color:#444;line-height:1.5">
+          This is a report request on an existing property. No data will be merged.
+        </div>
+      `}
+
+      <div class="section-title">Admin Notes</div>
+      <div class="field full">
+        <textarea id="rvAdminNotes" rows="2" maxlength="1000">${escapeHtml(currentReportRequest.adminNotes || '')}</textarea>
+      </div>
+    `;
+  } catch(e){
+    body.innerHTML = `<div class="empty-state">Error: ${escapeHtml(e.message)}</div>`;
+  }
+}
+function reviewPropertyFormHTML(s){
+  const i = (id, label, val, type='text') =>
+    `<div class="field"><label>${label}</label><input id="rv_${id}" type="${type}" value="${escapeHtml(val ?? '')}"></div>`;
+  const sel = (id, label, val, opts) =>
+    `<div class="field"><label>${label}</label><select id="rv_${id}">${
+      opts.map(o => `<option value="${escapeHtml(o)}" ${o === val ? 'selected' : ''}>${escapeHtml(o || '—')}</option>`).join('')
+    }</select></div>`;
+  const ta = (id, label, val) =>
+    `<div class="field full"><label>${label}</label><textarea id="rv_${id}" rows="2">${escapeHtml(val ?? '')}</textarea></div>`;
+  return `
+    ${i('name','Property Name', s.name)}
+    ${i('developer','Developer', s.developer)}
+    ${sel('type','Type', s.type, ['','Residential','Commercial'])}
+    ${sel('subType','Sub-Type', s.subType || s.resSub || s.comSub, ['','Townhouse','House','Apartment','Detached','Semi-Detached','Office','Retail','Warehouse','Shops','Mall'])}
+    ${i('region','Region', s.region)}
+    ${i('city','City', s.city)}
+    ${i('area','Area', s.area)}
+    ${i('street','Street', s.street)}
+    ${i('gps','Ghana Post GPS', s.gps)}
+    ${i('floorArea','Floor Area (sqm)', s.floorArea, 'number')}
+    ${i('land','Land Size (acre)', s.land, 'number')}
+    ${i('bed','Bedrooms', s.bed, 'number')}
+    ${i('bath','Bathrooms', s.bath, 'number')}
+    ${i('wash','Washrooms', s.wash, 'number')}
+    ${i('floors','Floors', s.floors, 'number')}
+    ${sel('txType','Transaction Type', s.txType, ['','Sale','Rental'])}
+    ${i('txDate','Date of Transaction', s.txDate, 'date')}
+    ${i('term','Unexpired Term', s.term, 'number')}
+    ${sel('interest','Interest', s.interest, ['','Freehold','Leasehold','Sub-Lease','Tenancy'])}
+    ${sel('titleStatus','Title Status', s.titleStatus, ['','Registered','Unregistered','In Progress','Disputed'])}
+    ${sel('arms','Arms Length', s.arms, ['','Yes','No'])}
+    ${i('amount','Amount (GHS)', s.amount, 'number')}
+    ${i('amountUsd','Amount (USD)', s.amountUsd, 'number')}
+    ${sel('source','Source', s.source, ['','Lands Commission','Valuation Firm','Valuer','Real Estate Broker','Listing Portal'])}
+    ${sel('dataType','Data Type', s.dataType, ['','Actual Transaction','Asking Price','Valuation Opinion'])}
+    ${ta('desc','Description', s.desc)}
+    ${ta('valuationNotes','Valuation Notes', s.valuationNotes)}
+  `;
+}
+function readReviewForm(){
+  const v = id => (document.getElementById('rv_' + id)?.value || '').trim();
+  const n = id => v(id) === '' ? null : Number(v(id));
+  return {
+    name: v('name'), developer: v('developer'),
+    type: v('type'),
+    resSub: v('type') === 'Residential' ? v('subType') : '',
+    comSub: v('type') === 'Commercial' ? v('subType') : '',
+    region: v('region'), city: v('city'), area: v('area'), street: v('street'), gps: v('gps'),
+    floorArea: n('floorArea'), land: n('land'),
+    landSqm: n('land') != null ? +(n('land') * ACRE_TO_SQM).toFixed(2) : null,
+    bed: n('bed'), bath: n('bath'), wash: n('wash'), floors: n('floors'),
+    txType: v('txType'), txDate: v('txDate'), term: n('term'), termUnit: 'years',
+    interest: v('interest'), titleStatus: v('titleStatus'), arms: v('arms'),
+    amount: n('amount'), amountUsd: n('amountUsd'),
+    source: v('source'), dataType: v('dataType'),
+    desc: v('desc'), valuationNotes: v('valuationNotes')
+  };
+}
+function censorRow(id, label, value, checked){
+  return `<div class="censor-row ${checked ? 'on' : ''}" id="${id}Row">
+    <input type="checkbox" id="${id}" ${checked ? 'checked' : ''} onchange="toggleCensorRow('${id}')">
+    <div>
+      <label>${escapeHtml(label)}</label>
+      <div class="censor-val" id="${id}Val">${escapeHtml(value || '')}</div>
+    </div>
+    <span class="redacted" id="${id}Tag">${checked ? 'REDACT' : 'SHOW'}</span>
+  </div>`;
+}
+function toggleCensorRow(id){
+  const cb = document.getElementById(id);
+  const row = document.getElementById(id + 'Row');
+  const tag = document.getElementById(id + 'Tag');
+  row.classList.toggle('on', cb.checked);
+  tag.textContent = cb.checked ? 'REDACT' : 'SHOW';
+}
+function closeReportReview(){
+  document.getElementById('reportReviewModal').classList.remove('open');
+  currentReportId = null; currentReportRequest = null; currentReportRaw = null;
+}
+
+async function approveReportRequest(){
+  if(!currentReportId || !currentReportRequest){ toast('No request loaded'); return; }
+  if(!isAdmin && !isEditor){ toast('Editor or admin required'); return; }
+  const { doc, updateDoc, setDoc, serverTimestamp } = window.FB;
+
+  const cf = {
+    requesterName:    document.getElementById('censorName').checked,
+    requesterContact: document.getElementById('censorContact').checked,
+    reason:           document.getElementById('censorReason').checked
+  };
+  const requesterName    = cf.requesterName    ? CENSOR_PLACEHOLDER : (currentReportRaw?.requesterName    ?? '');
+  const requesterContact = cf.requesterContact ? CENSOR_PLACEHOLDER : (currentReportRaw?.requesterContact ?? '');
+  const reason           = cf.reason           ? CENSOR_PLACEHOLDER : (currentReportRaw?.reason           ?? '');
+  const adminNotes       = document.getElementById('rvAdminNotes').value.trim();
+
+  let mergedPropertyId = null;
+
+  try {
+    if(currentReportRequest.kind === 'submission'){
+      const base = currentReportRequest.reportSnapshot || {};
+      const edited = readReviewForm();
+      const mergedData = { ...base, ...edited };
+
+      const mergeMode = (document.querySelector('input[name="mergeMode"]:checked')?.value) || 'new';
+      const existingId = document.getElementById('mergeExistingId')?.value || '';
+
+      if(mergeMode === 'existing' && existingId){
+        mergedPropertyId = existingId;
+        await updateDoc(doc(window.FB.db, 'properties', existingId), {
+          ...mergedData,
+          updatedAt: new Date().toISOString(),
+          updatedBy: currentUser?.email || ''
+        });
+      } else {
+        mergedPropertyId = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        await setDoc(doc(window.FB.db, 'properties', mergedPropertyId), {
+          id: mergedPropertyId,
+          ...mergedData,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          updatedBy: currentUser?.email || ''
+        });
+      }
+    }
+
+    await updateDoc(doc(window.FB.db, REPORTS_COL, currentReportId), {
+      status: 'approved',
+      reviewedAt: serverTimestamp(),
+      reviewedBy: currentUser?.email || '',
+      requesterName, requesterContact, reason,
+      censorFields: cf,
+      adminNotes,
+      mergedPropertyId,
+      mergedAt: mergedPropertyId ? new Date().toISOString() : null
+    });
+    toast(mergedPropertyId ? '✓ Report approved & merged into database' : '✓ Report approved');
+    closeReportReview();
+  } catch(e){
+    console.error(e);
+    toast('Approve failed: ' + e.message);
+  }
+}
+async function rejectReportRequest(){
+  if(!currentReportId){ toast('No request loaded'); return; }
+  if(!isAdmin && !isEditor){ toast('Editor or admin required'); return; }
+  const { doc, updateDoc, serverTimestamp } = window.FB;
+  try {
+    await updateDoc(doc(window.FB.db, REPORTS_COL, currentReportId), {
+      status: 'rejected',
+      reviewedAt: serverTimestamp(),
+      reviewedBy: currentUser?.email || '',
+      adminNotes: document.getElementById('rvAdminNotes').value.trim()
+    });
+    toast('Request rejected');
+    closeReportReview();
+  } catch(e){ toast('Reject failed: ' + e.message); }
+}
+
+function openMyReportRequests(){
+  if(!currentUser){ toast('Sign in first'); return; }
+  document.getElementById('myReportsModal').classList.add('open');
+  loadMyReports();
+}
+function closeMyReportRequests(){
+  document.getElementById('myReportsModal').classList.remove('open');
+  if(unsubMyReports){ unsubMyReports(); unsubMyReports = null; }
+}
+async function loadMyReports(){
+  if(!currentUser) return;
+  const { collection, query, where, orderBy, onSnapshot } = window.FB;
+  const body = document.getElementById('myReportsBody');
+  body.innerHTML = '<div class="empty-state">Loading…</div>';
+  if(unsubMyReports){ unsubMyReports(); unsubMyReports = null; }
+  const q = query(
+    collection(window.FB.db, REPORTS_COL),
+    where('requesterUid', '==', currentUser.uid),
+    orderBy('createdAt', 'desc')
+  );
+  unsubMyReports = onSnapshot(q, snap => {
+    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const newBtn = `<div style="display:flex;justify-content:flex-end;margin-bottom:8px">
+      <button class="b-green" style="padding:8px 14px;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;color:#fff;background:var(--green)"
+        onclick="closeMyReportRequests();openEdit(null, null, 'report')">＋ Report a Building</button>
+    </div>`;
+    if(!list.length){
+      body.innerHTML = newBtn + '<div class="empty-state">You haven\'t submitted any reports yet.</div>';
+      return;
+    }
+    body.innerHTML = newBtn + list.map(r => {
+      const status = r.status || 'pending';
+      const when = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : '—';
+      const actions = status === 'approved'
+        ? `<button class="view" onclick="closeMyReportRequests();openReportView('${r.id}')">📄 View Report</button>`
+        : '';
+      return `<div class="report-card">
+        <div class="rc-head">
+          <div>
+            <div class="rc-title">${escapeHtml(r.propertyName || 'Property')}</div>
+            <div class="rc-meta">${escapeHtml(r.area || '')}${r.region ? ', ' + escapeHtml(r.region) : ''}<br>${escapeHtml(when)}</div>
+          </div>
+          <span class="report-status ${status}">${status}</span>
+        </div>
+        <div class="rc-actions">${actions}</div>
+      </div>`;
+    }).join('');
+  }, err => {
+    body.innerHTML = `<div class="empty-state">Error: ${escapeHtml(err.message)}</div>`;
+  });
+}
+
+async function openReportView(id){
+  if(!currentUser){ toast('Sign in first'); return; }
+  const { doc, getDoc } = window.FB;
+  document.getElementById('reportViewModal').classList.add('open');
+  const body = document.getElementById('reportViewBody');
+  body.innerHTML = '<div class="empty-state">Loading…</div>';
+  try {
+    const snap = await getDoc(doc(window.FB.db, REPORTS_COL, id));
+    if(!snap.exists()){ body.innerHTML = '<div class="empty-state">Report not found</div>'; return; }
+    const r = { id, ...snap.data() };
+    if(r.requesterUid !== currentUser.uid && !isAdmin && !isEditor){
+      body.innerHTML = '<div class="empty-state">Not authorised</div>'; return;
+    }
+    if(r.status !== 'approved' && r.requesterUid === currentUser.uid && !isAdmin && !isEditor){
+      body.innerHTML = '<div class="empty-state">Report is still ' + escapeHtml(r.status) + '.</div>'; return;
+    }
+    const html = buildReportDocHTML(r);
+    body.innerHTML = html;
+    window.__lastReportHTML = html;
+    window.__lastReportName = (r.propertyName || 'report').replace(/[^\w\-]+/g, '_');
+  } catch(e){
+    body.innerHTML = `<div class="empty-state">Error: ${escapeHtml(e.message)}</div>`;
+  }
+}
+function closeReportView(){ document.getElementById('reportViewModal').classList.remove('open'); }
+
+function buildReportDocHTML(r){
+  const s = r.reportSnapshot || {};
+  const issued = new Date().toLocaleDateString();
+  const approvedAt = r.reviewedAt?.toDate ? r.reviewedAt.toDate().toLocaleString() : '—';
+  const row = (k, v) => {
+    const has = v != null && String(v).trim() !== '';
+    return `<tr><td class="k">${escapeHtml(k)}</td><td class="v">${has ? escapeHtml(v) : '—'}</td></tr>`;
+  };
+  const money = v => v != null ? 'GHS ' + Number(v).toLocaleString() : '—';
+  const coords = (s.lat != null && s.lng != null) ? `${Number(s.lat).toFixed(6)}, ${Number(s.lng).toFixed(6)}` : null;
+  const kindLabel = r.kind === 'submission' ? 'Submitted Building Report' : 'Valuation Report';
+
+  return `<div class="report-doc">
+    <h1>${escapeHtml(kindLabel)}</h1>
+    <div class="report-meta">
+      Report ID: ${escapeHtml(r.id)}<br>
+      Issued: ${escapeHtml(issued)} · Approved: ${escapeHtml(approvedAt)}
+      ${r.mergedPropertyId ? `<br>Merged into property ID: <b>${escapeHtml(r.mergedPropertyId)}</b>` : ''}
+    </div>
+    <h2>Property Identification</h2>
+    <table>
+      ${row('Property Name', s.name)}
+      ${row('Developer', s.developer)}
+      ${row('Type', s.type || (r.type))}
+      ${row('Sub-Type', s.subType || s.resSub || s.comSub)}
+      ${row('Ghana Post GPS', s.gps)}
+      ${row('Street', s.street)}
+      ${row('Neighbourhood', s.area)}
+      ${row('City / Town', s.city)}
+      ${row('Region', s.region)}
+      ${row('Coordinates', coords)}
+    </table>
+    <h2>Accommodation &amp; Site</h2>
+    <table>
+      ${row('Floor Area', s.floorArea != null ? s.floorArea + ' sqm' : null)}
+      ${row('Land Size', s.land != null ? s.land + ' acre' + (s.landSqm != null ? ` (${Number(s.landSqm).toFixed(2)} sqm)` : '') : null)}
+      ${row('Bedrooms', s.bed)}
+      ${row('Bathrooms', s.bath)}
+      ${row('Washrooms', s.wash)}
+      ${row('Total Floors', s.floors)}
+    </table>
+    <h2>Tenure &amp; Transaction</h2>
+    <table>
+      ${row('Transaction Type', s.txType)}
+      ${row('Date of Transaction', s.txDate)}
+      ${row('Unexpired Term', s.term != null ? `${s.term} ${s.termUnit || 'years'}` : null)}
+      ${row('Interest', s.interest)}
+      ${row('Title Status', s.titleStatus)}
+      ${row('Arms Length Transaction', s.arms)}
+    </table>
+    <h2>Valuation &amp; Pricing</h2>
+    <table>
+      ${row('Amount (GHS)', money(s.amount))}
+      ${row('Amount (USD)', s.amountUsd != null ? 'USD ' + Number(s.amountUsd).toLocaleString() : null)}
+      ${row('Data Type', s.dataType)}
+      ${row('Valuation Category', s.dataSubtype)}
+      ${row('Purpose of Valuation', s.purposeOfValuation)}
+      ${row('Basis of Value', s.basisOfValue)}
+      ${row('Method of Valuation', s.methodOfValuation)}
+      ${row('Market Rent', money(s.marketRent))}
+    </table>
+    <h2>Notes</h2>
+    <table>
+      ${row('Property Description', s.desc)}
+      ${row('Valuation Notes', s.valuationNotes)}
+      ${row('Source of Data', s.source)}
+    </table>
+    <h2>Request Details</h2>
+    <table>
+      ${row('Requested By', r.requesterName)}
+      ${row('Contact', r.requesterContact)}
+      ${row('Reason / Source', r.reason)}
+      ${row('Reviewed By', r.reviewedBy)}
+      ${row('Admin Notes', r.adminNotes)}
+    </table>
+    <div class="footer">
+      This report is generated from a snapshot of the market-data record at the time of submission.
+      Personal information may be redacted at the discretion of the reviewing editor/admin.
+      © Ghana Property Map — Market Data.
+    </div>
+  </div>`;
+}
+
+function printReport(){
+  const html = window.__lastReportHTML;
+  if(!html){ toast('Nothing to print'); return; }
+  const w = window.open('', '_blank');
+  w.document.write(`<!DOCTYPE html><html><head><title>Valuation Report</title>
+    <style>
+      body{font-family:'Segoe UI',Roboto,sans-serif;color:#111;padding:24px;line-height:1.55;max-width:900px;margin:0 auto}
+      h1{font-size:20px;margin:0 0 4px;color:#0b2a4a;border-bottom:2px solid #0b2a4a;padding-bottom:8px}
+      .report-meta{font-size:11px;color:#888;margin-bottom:16px}
+      h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#0b2a4a;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #e5e9ee}
+      table{width:100%;border-collapse:collapse;font-size:12.5px}
+      td{padding:6px 4px;vertical-align:top;border-bottom:1px solid #f5f7fa}
+      td.k{color:#666;font-weight:600;width:40%;white-space:nowrap}
+      td.v{color:#111;word-break:break-word}
+      .footer{margin-top:24px;padding-top:12px;border-top:1px solid #e5e9ee;font-size:10.5px;color:#888;font-style:italic;line-height:1.5}
+    </style></head><body>${html}</body></html>`);
+  w.document.close(); w.focus();
+  setTimeout(() => w.print(), 250);
+}
+function downloadReportHTML(){
+  const html = window.__lastReportHTML;
+  if(!html){ toast('Nothing to download'); return; }
+  const name = window.__lastReportName || 'report';
+  const full = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Valuation Report</title>
+    <style>
+      body{font-family:'Segoe UI',Roboto,sans-serif;color:#111;padding:24px;line-height:1.55;max-width:900px;margin:0 auto}
+      h1{font-size:20px;margin:0 0 4px;color:#0b2a4a;border-bottom:2px solid #0b2a4a;padding-bottom:8px}
+      .report-meta{font-size:11px;color:#888;margin-bottom:16px}
+      h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#0b2a4a;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #e5e9ee}
+      table{width:100%;border-collapse:collapse;font-size:12.5px}
+      td{padding:6px 4px;vertical-align:top;border-bottom:1px solid #f5f7fa}
+      td.k{color:#666;font-weight:600;width:40%;white-space:nowrap}
+      td.v{color:#111;word-break:break-word}
+      .footer{margin-top:24px;padding-top:12px;border-top:1px solid #e5e9ee;font-size:10.5px;color:#888;font-style:italic;line-height:1.5}
+    </style></head><body>${html}</body></html>`;
+  downloadBlob(full, name + '.html', 'text/html');
+  toast('Report downloaded');
+}
+
+function updatePermissions(){
+  document.body.classList.toggle('role-viewer', !isAdmin && !isEditor);
+  document.body.classList.toggle('role-editor', !isAdmin && isEditor);
+  document.body.classList.toggle('role-admin', isAdmin);
+}
+
+/* ============================================================
+   EXPORTS (CSV / KML / KMZ / GeoJSON / JSON)
    ============================================================ */
 function escapeXml(s){ return String(s ?? '').replace(/[<>&'"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c])); }
 function csvCell(v){
@@ -1583,7 +2267,14 @@ function csvCell(v){
   return s;
 }
 function cdataEscape(s){ return String(s ?? '').replace(/]]>/g, ']]]]><![CDATA[>'); }
-
+function downloadBlob(data, filename, mime){
+  const blob = new Blob([data], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 100);
+}
 function exportCSV(){
   const data = getVisible();
   if(!data.length){ toast('No properties'); return; }
@@ -1599,7 +2290,6 @@ function exportCSV(){
   downloadBlob(csv, 'ghana-properties.csv', 'text/csv;charset=utf-8');
   toast('CSV downloaded');
 }
-
 function buildKML(){
   const data = getVisible();
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -1686,901 +2376,132 @@ function crc32(buf){
 function exportGeoJSON(){
   const data = getVisible();
   if(!data.length){ toast('No properties'); return; }
-  const fc = { type:'FeatureCollection', features: data.filter(p => p.lat != null && p.lng != null).map(p => ({
-    type:'Feature', geometry:{ type:'Point', coordinates:[p.lng, p.lat] },
-    properties:{
-      name:p.name, developer:p.developer, type:p.type, resSub:p.resSub, comSub:p.comSub,
-      region:p.region, city:p.city, area:p.area, street:p.street, gps:p.gps,
-      bed:p.bed, bath:p.bath, wash:p.wash, floors:p.floors, floorArea:p.floorArea,
-      land:p.land, landSqm:p.landSqm, txType:p.txType, txDate:p.txDate,
-      term:p.term, termUnit:p.termUnit, interest:p.interest, titleStatus:p.titleStatus,
-      arms:p.arms, amount:p.amount, amountUsd:p.amountUsd, desc:p.desc,
-      source:p.source, dataType:p.dataType, dataSubtype:p.dataSubtype,
-      purposeOfValuation:p.purposeOfValuation, basisOfValue:p.basisOfValue,
-      methodOfValuation:p.methodOfValuation, marketRent:p.marketRent, valuationNotes:p.valuationNotes
-    }
-  }))};
+  const fc = {
+    type: 'FeatureCollection',
+    features: data.map(p => ({
+      type: 'Feature',
+      geometry: (p.lat != null && p.lng != null) ? { type:'Point', coordinates:[p.lng, p.lat] } : null,
+      properties: { ...p }
+    }))
+  };
   downloadBlob(JSON.stringify(fc, null, 2), 'ghana-properties.geojson', 'application/geo+json');
   toast('GeoJSON downloaded');
 }
 function exportJSON(){
-  downloadBlob(JSON.stringify(props, null, 2), 'ghana-properties-backup.json', 'application/json');
+  const data = props;
+  if(!data.length){ toast('No properties'); return; }
+  downloadBlob(JSON.stringify(data, null, 2), 'ghana-properties-backup.json', 'application/json');
   toast('Backup downloaded');
 }
-
-function sanitizeImportedRecord(raw){
-  if(!raw || typeof raw !== 'object') return null;
-  const allowed = ['name','developer','type','resSub','comSub','region','city','area','street','gps','lat','lng','bed','bath','wash','floors','floorArea','land','landSqm','txType','txDate','term','termUnit','interest','titleStatus','arms','amount','amountUsd','desc','source','dataType','dataSubtype','purposeOfValuation','basisOfValue','methodOfValuation','marketRent','valuationNotes'];
-  const out = {};
-  for(const k of allowed){ if(raw[k] !== undefined) out[k] = raw[k]; }
-  out.name = String(out.name || '').slice(0, 120);
-  out.developer = String(out.developer || '').slice(0, 120);
-  out.region = String(out.region || '').slice(0, 60);
-  out.city = String(out.city || '').slice(0, 60);
-  out.area = String(out.area || '').slice(0, 80);
-  out.street = String(out.street || '').slice(0, 120);
-  out.gps = String(out.gps || '').slice(0, 12);
-  out.desc = String(out.desc || '').slice(0, 1000);
-  out.termUnit = (out.termUnit === 'months') ? 'months' : 'years';
-  out.txType = (out.txType === 'Rental') ? 'Rental' : 'Sale';
-  out.type = (out.type === 'Residential' || out.type === 'Commercial') ? out.type : '';
-  const num = (v, min, max) => { const n = Number(v); return (!isNaN(n) && n >= min && n <= max) ? n : null; };
-  out.lat = num(out.lat, -1.5, 11.5); out.lng = num(out.lng, -3.5, 1.5);
-  out.bed = num(out.bed, 0, 20); out.bath = num(out.bath, 0, 20); out.wash = num(out.wash, 0, 20); out.floors = num(out.floors, 0, 50);
-  out.floorArea = num(out.floorArea, 1, 100000); out.land = num(out.land, 0.01, 10000);
-  out.landSqm = (out.land != null) ? +(out.land * ACRE_TO_SQM).toFixed(2) : null;
-  out.term = num(out.term, 0, 999); out.amount = num(out.amount, 0, 100000000000); out.amountUsd = num(out.amountUsd, 0, 100000000000);
-  out.marketRent = num(out.marketRent, 0, 100000000000);
-  if(!out.name || !out.region || !out.area || !out.type) return null;
-  out.id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
-  out.createdAt = new Date().toISOString(); out.updatedAt = new Date().toISOString();
-  return out;
-}
-
-async function importJSON(){
-  if(!isAdmin){ toast('Admin only'); return; }
-  const input = document.createElement('input');
-  input.type = 'file'; input.accept = '.json,application/json';
-  input.onchange = e => {
+function importJSON(){
+  if(!isAdmin){ toast('Admin required'); return; }
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async e => {
     const file = e.target.files[0]; if(!file) return;
-    const r = new FileReader();
-    r.onload = async ev => {
-      try {
-        const data = JSON.parse(ev.target.result);
-        if(!Array.isArray(data)) throw new Error('Not an array');
-        const cleaned = data.map(sanitizeImportedRecord).filter(Boolean);
-        if(!cleaned.length){ toast('No valid properties in file'); return; }
-        const rejected = data.length - cleaned.length;
-        const msg = rejected ? `Restore ${cleaned.length} properties? ${rejected} invalid will be skipped.` : `Restore ${cleaned.length} properties?`;
-        if(!confirm(msg)) return;
-        for(const rec of cleaned){
-          await window.FB.setDoc(window.FB.doc(window.FB.db, 'properties', rec.id), rec, { merge: true });
-        }
-        toast(`✓ Restored ${cleaned.length}`);
-      } catch(err){ toast('Restore failed: ' + err.message); }
-    };
-    r.readAsText(file);
+    try {
+      const data = JSON.parse(await file.text());
+      if(!Array.isArray(data)) throw new Error('Expected array');
+      for(const rec of data){
+        if(!rec.id) rec.id = 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        await window.FB.setDoc(window.FB.doc(window.FB.db, 'properties', rec.id), rec, { merge: true });
+      }
+      toast(`✓ Restored ${data.length} properties`);
+    } catch(e){ toast('Import failed: ' + e.message); }
   };
-  input.click();
+  inp.click();
 }
-
-function openMyMapsImport(){
-  toast('Download KML first, then create a new map and import');
-  setTimeout(() => window.open('https://www.google.com/maps/d/', '_blank', 'noopener'), 800);
+function clearAll(){
+  if(!isAdmin){ toast('Admin required'); return; }
+  if(!confirm('Delete ALL properties? Cannot be undone.')) return;
+  (async () => {
+    try {
+      for(const p of props){
+        await window.FB.deleteDoc(window.FB.doc(window.FB.db, 'properties', p.id));
+      }
+      toast('All properties deleted');
+    } catch(e){ toast('Clear failed: ' + e.message); }
+  })();
 }
-function copyMap(){
-  const data = btoa(unescape(encodeURIComponent(JSON.stringify(props))));
-  const url = location.href.split('#')[0] + '#map=' + data;
-  if(navigator.clipboard?.writeText){
-    navigator.clipboard.writeText(url).then(() => toast('Map link copied'), () => prompt('Copy this link:', url));
-  } else prompt('Copy this link:', url);
-}
-function embedMap(){
-  const base = location.href.split('#')[0];
-  const data = btoa(unescape(encodeURIComponent(JSON.stringify(props))));
-  const url = base + '#map=' + data;
-  const snippet = `<iframe src="${url}" width="100%" height="600" style="border:0;border-radius:12px" allowfullscreen loading="lazy"></iframe>`;
-  if(navigator.clipboard?.writeText){
-    navigator.clipboard.writeText(snippet).then(() => toast('Embed code copied'), () => prompt('Copy embed code:', snippet));
-  } else prompt('Copy embed code:', snippet);
-}
+function copyMap(){ navigator.clipboard?.writeText(location.href); toast('Map link copied'); }
+function embedMap(){ navigator.clipboard?.writeText(`<iframe src="${location.href}" width="800" height="600" style="border:0"></iframe>`); toast('Embed iframe copied'); }
 function printMap(){ window.print(); }
-async function clearAll(){
-  if(!isAdmin){ toast('Admin only'); return; }
-  if(!confirm('Delete ALL properties? This cannot be undone.')) return;
-  if(!confirm('Are you absolutely sure?')) return;
-  try {
-    const snap = await window.FB.getDocs(window.FB.collection(window.FB.db, 'properties'));
-    for(const d of snap.docs){
-      await window.FB.deleteDoc(window.FB.doc(window.FB.db, 'properties', d.id));
-    }
-    toast('All data cleared');
-  } catch(e){ toast('Clear failed: ' + e.message); }
-}
+function openMyMapsImport(){ window.open('https://www.google.com/maps/d/', '_blank', 'noopener'); }
+function openManageUsers(){ toast('Manage Users — not implemented in this build'); }
+function closeManageUsers(){ document.getElementById('manageUsersModal').classList.remove('open'); }
 
 /* ============================================================
-   AUTH + FIRESTORE BOOTSTRAP
+   AUTH + property stream
    ============================================================ */
-window.addEventListener('fb-ready', () => {
-  const { auth, onAuthStateChanged, db, doc, getDoc, setDoc, collection, onSnapshot, query, orderBy } = window.FB;
-
-  if(unsubProps) unsubProps();
-  const q = query(collection(db, 'properties'), orderBy('updatedAt', 'desc'));
-  unsubProps = onSnapshot(q, snap => {
-    props = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    refresh();
-    updateReportsBadge();
-  }, err => {
-    console.warn('Properties snapshot error:', err);
-    toast('Could not load properties: ' + err.message);
-  });
-
-  onAuthStateChanged(auth, async user => {
-    currentUser = user || null;
-    isAdmin = false;
-    isEditor = false;
-
-    if(user){
-      try {
-        const userRef = doc(db, 'users', user.uid);
-        const snap = await getDoc(userRef);
-        if(snap.exists()){
-          const role = snap.data().role;
-          isAdmin = role === 'admin';
-          isEditor = role === 'editor';
-        } else {
-          await setDoc(userRef, {
-            email: user.email || '',
-            displayName: user.displayName || '',
-            role: 'viewer',
-            createdAt: new Date().toISOString()
-          });
-        }
-      } catch(e){ console.warn('Role lookup failed:', e); }
-    }
-
-    document.body.classList.remove('role-viewer', 'role-editor', 'role-admin');
-    if(!user) document.body.classList.add('role-viewer');
-    else if(isAdmin) document.body.classList.add('role-admin');
-    else if(isEditor) document.body.classList.add('role-editor');
-    else document.body.classList.add('role-viewer');
-
-    updateAuthUI();
-    updatePermissions();
-    refresh();
-    updateReportsBadge();
-
-    if(isAdmin && !seedAttempted){
-      setTimeout(() => seedFirestoreIfEmpty(), 600);
-    }
-  });
-});
-
-async function seedFirestoreIfEmpty(){
-  if(seedAttempted || !isAdmin) return;
-  seedAttempted = true;
-  try {
-    const snap = await window.FB.getDocs(window.FB.collection(window.FB.db, 'properties'));
-    if(!snap.empty) return;
-    const now = new Date().toISOString();
-    const seeds = [
-      { id:'seed_1', name:'Undeveloped Land in Ashalaja', developer:'Private Owner', type:'Residential', resSub:'', comSub:'', region:'Greater Accra', city:'Accra', area:'Ashalaja', street:'Ashalaja Road', gps:'', lat:5.6576954, lng:-0.3644445, bed:null, bath:null, wash:null, floors:null, floorArea:null, land:1.02, landSqm:4127.78, txType:'Sale', txDate:'2025-11-15', term:null, termUnit:'years', interest:'Freehold', titleStatus:'Unregistered', arms:'Yes', amount:152000, amountUsd:9880, desc:'Undeveloped land for residential development.', source:'Lands Commission', dataType:'Actual Transaction', createdAt:now, updatedAt:now, updatedBy:'system' },
-      { id:'seed_2', name:'Sunset Villa', developer:'Gold Fields Estates Ltd', type:'Residential', resSub:'Detached', comSub:'', region:'Greater Accra', city:'Accra', area:'Kanda', street:'Kanda Highway', gps:'GA-123-4567', lat:5.587, lng:-0.178, bed:4, bath:3, wash:2, floors:2, floorArea:250, land:0.5, landSqm:2023.43, txType:'Rental', txDate:'2025-10-02', term:45, termUnit:'years', interest:'Leasehold', titleStatus:'Registered', arms:'Yes', amount:8500, amountUsd:552.5, desc:'4-bedroom detached house in Kanda.', source:'Real Estate Broker', dataType:'Asking Price', createdAt:now, updatedAt:now, updatedBy:'system' },
-      { id:'seed_3', name:'Adum Office Complex', developer:'Ashanti Realty', type:'Commercial', resSub:'', comSub:'Office', region:'Ashanti', city:'Kumasi', area:'Adum', street:'Prempeh II Street', gps:'AK-456-7890', lat:6.688, lng:-1.624, bed:null, bath:null, wash:3, floors:3, floorArea:800, land:0.8, landSqm:3237.49, txType:'Sale', txDate:'2025-09-20', term:null, termUnit:'years', interest:'Freehold', titleStatus:'Registered', arms:'No', amount:2400000, amountUsd:156000, desc:'Commercial office complex in Adum.', source:'Valuation Firm', dataType:'Actual Transaction', createdAt:now, updatedAt:now, updatedBy:'system' }
-    ];
-    for(const s of seeds){
-      await window.FB.setDoc(window.FB.doc(window.FB.db, 'properties', s.id), s, { merge: true });
-    }
-    toast('✓ Sample properties loaded');
-  } catch(e){ console.warn('Seed failed:', e); }
-}
-
-/* ============================================================
-   AUTH UI
-   ============================================================ */
-function updateAuthUI(){
+function renderAuthBox(){
   const box = document.getElementById('authBox');
   if(!box) return;
   if(currentUser){
-    let badge = '';
-    if(isAdmin) badge = '<span class="badge admin">ADMIN</span>';
-    else if(isEditor) badge = '<span class="badge editor">EDITOR</span>';
-    else badge = '<span class="badge viewer">VIEWER</span>';
+    const role = isAdmin ? 'Admin' : isEditor ? 'Editor' : 'Viewer';
     box.innerHTML = `
-      <div class="auth-email">${escapeHtml(currentUser.email || currentUser.displayName || 'user')} ${badge}</div>
+      <span class="auth-email">Signed in as <b>${escapeHtml(currentUser.email || '')}</b>
+        <span class="badge ${role.toLowerCase()}">${role}</span>
+      </span>
       <button class="auth-btn" onclick="doSignOut()">Sign out</button>
     `;
   } else {
     box.innerHTML = `
-      <button class="auth-btn google" onclick="signInWithGoogle()">
-        <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-        Sign in with Google
-      </button>
-      <span class="auth-hint">Viewers can browse. Sign in to add/edit properties.</span>
+      <button class="auth-btn google" onclick="doSignInGoogle()">🔐 Sign in with Google</button>
+      <span class="auth-hint">Sign in to submit reports and access your dashboard.</span>
     `;
   }
 }
-
-function updatePermissions(){
-  document.querySelectorAll('[data-requires-edit]').forEach(el => { el.style.display = canEdit() ? '' : 'none'; });
-  document.querySelectorAll('[data-requires-admin]').forEach(el => { el.style.display = isAdmin ? '' : 'none'; });
-  document.querySelectorAll('[data-requires-report-review]').forEach(el => { el.style.display = canEdit() ? '' : 'none'; });
-  document.querySelectorAll('[data-requires-viewer-only]').forEach(el => { el.style.display = currentUser ? '' : 'none'; });
+function doSignInGoogle(){
+  const { GoogleAuthProvider, signInWithPopup } = window.FB;
+  const provider = new GoogleAuthProvider();
+  signInWithPopup(window.FB.auth, provider).catch(e => toast('Sign-in failed: ' + e.message));
+}
+function doSignOut(){
+  window.FB.signOut(window.FB.auth).catch(e => toast('Sign-out failed: ' + e.message));
 }
 
-window.signInWithGoogle = function(){
-  if(!window.FB || !window.FB.auth){ toast('Firebase loading — try again'); return; }
-  const provider = new window.FB.GoogleAuthProvider();
-  window.FB.signInWithPopup(window.FB.auth, provider)
-    .then(res => toast('Welcome, ' + (res.user.displayName || res.user.email)))
-    .catch(err => {
-      console.error('[sign-in]', err.code, err.message);
-      const map = {
-        'auth/popup-closed-by-user': 'Sign-in cancelled',
-        'auth/popup-blocked': 'Popup blocked — allow popups',
-        'auth/operation-not-allowed': '⚠️ Enable Google in Firebase Console',
-        'auth/unauthorized-domain': '⚠️ Add localhost to Authorized domains',
-        'auth/api-key-not-valid': '⚠️ API key revoked',
-        'auth/invalid-api-key': '⚠️ Invalid API key'
-      };
-      toast(map[err.code] || ('Sign-in failed: ' + err.message));
-    });
-};
-
-window.doSignOut = function(){
-  window.FB.signOut(window.FB.auth).then(() => toast('Signed out'));
-};
-
-/* ============================================================
-   MANAGE USERS
-   ============================================================ */
-async function openManageUsers(){
-  if(!isAdmin){ toast('Admin only'); return; }
-  document.getElementById('manageUsersModal').classList.add('open');
-  await renderManageUsers();
-}
-function closeManageUsers(){ document.getElementById('manageUsersModal').classList.remove('open'); }
-
-async function renderManageUsers(){
-  const body = document.getElementById('manageUsersBody');
-  body.innerHTML = '<div style="padding:20px;text-align:center;color:#666">Loading users…</div>';
-  try {
-    const snap = await window.FB.getDocs(window.FB.collection(window.FB.db, 'users'));
-    const users = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
-    if(!users.length){
-      body.innerHTML = '<div style="padding:20px;text-align:center;color:#666">No users yet</div>';
-      return;
-    }
-    users.sort((a, b) => (a.email || '').localeCompare(b.email || ''));
-    body.innerHTML = `
-      <div style="font-size:12px;color:#666;margin-bottom:12px">Promote users to Editor or Admin. Viewers can only browse.</div>
-      <table style="width:100%;border-collapse:collapse;font-size:13px">
-        <tr style="background:#f5f5f5">
-          <th style="text-align:left;padding:8px">User</th>
-          <th style="text-align:left;padding:8px;width:140px">Role</th>
-          <th style="text-align:right;padding:8px;width:80px">Action</th>
-        </tr>
-        ${users.map(u => `
-          <tr style="border-bottom:1px solid #eee">
-            <td style="padding:8px">${escapeHtml(u.email || '(no email)')}</td>
-            <td style="padding:8px">
-              <select id="role_${u.uid}" style="padding:6px;border-radius:6px;border:1px solid #ccc;width:100%">
-                <option value="viewer" ${u.role==='viewer'?'selected':''}>Viewer</option>
-                <option value="editor" ${u.role==='editor'?'selected':''}>Editor</option>
-                <option value="admin" ${u.role==='admin'?'selected':''}>Admin</option>
-              </select>
-            </td>
-            <td style="padding:8px;text-align:right">
-              <button class="b-green" style="padding:6px 12px;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer" onclick="saveUserRole('${u.uid}')">Save</button>
-            </td>
-          </tr>
-        `).join('')}
-      </table>
-    `;
-  } catch(e){
-    body.innerHTML = '<div style="padding:20px;color:red">Error: ' + escapeHtml(e.message) + '</div>';
-  }
-}
-
-window.saveUserRole = async function(uid){
-  if(!isAdmin) return;
-  const sel = document.getElementById('role_' + uid);
-  const newRole = sel.value;
-  if(newRole === 'admin' && !confirm('Promote to ADMIN? They get full access including delete + user management.')) return;
-  try {
-    await window.FB.updateDoc(window.FB.doc(window.FB.db, 'users', uid), { role: newRole });
-    toast('Role updated to ' + newRole);
-    await renderManageUsers();
-  } catch(e){ toast('Update failed: ' + e.message); }
-};
-  /* ============================================================
-   REPORT WORKFLOW — submit → censor → review → approve → view
-   Firestore:
-     reportRequests/{id}          (public/censored, status, snapshot)
-     reportRequests/{id}/private/raw   (original PII, editor-only)
-   ============================================================ */
-const CENSOR_PLACEHOLDER = '[REDACTED]';
-const CENSORABLE_FIELDS = [
-  ['requesterName', 'Requester Name'],
-  ['requesterContact', 'Requester Contact'],
-  ['reason', 'Reason for Request']
-];
-
-let myReportRequestsCache = [];
-let reportRequestsCache = [];
-let currentReportPropertyId = null;
-let currentReportRequestId = null;
-let currentViewingReportId = null;
-
-/* ---------- Inspector helper ---------- */
-function renderReportActionsForInspector(p){
-  if(!p || p.dataType !== 'Valuation Opinion') return '';
-  if(!currentUser){
-    return `<div class="insp-extra-actions"><div class="status-badge">Sign in to request a report</div></div>`;
-  }
-  const mine = myReportRequestsCache.filter(r => r.propertyId === p.id);
-  const approved = mine.find(r => r.status === 'approved');
-  const pending  = mine.find(r => r.status === 'pending');
-
-  let inner = '';
-  if(approved){
-    inner = `<button class="view-report" onclick="openReportView('${approved.id}')">📄 View Approved Report</button>`;
-  } else if(pending){
-    inner = `<div class="status-badge">⏳ Report pending review</div>`;
-  } else {
-    inner = `<button class="request-report" onclick="openRequestReport('${p.id}')">📋 Request Valuation Report</button>`;
-  }
-  return `<div class="insp-extra-actions">${inner}</div>`;
-}
-
-/* ---------- Viewer: open request modal ---------- */
-function openRequestReport(propertyId){
-  if(!currentUser){ toast('Sign in to request a report'); return; }
-  const p = props.find(x => x.id === propertyId);
-  if(!p){ toast('Property not found'); return; }
-  currentReportPropertyId = propertyId;
-
-  document.getElementById('requestReportProperty').innerHTML =
-    `<b>${escapeHtml(p.name || 'Property')}</b><br>` +
-    `<span style="color:#666">${escapeHtml(p.area || '')}, ${escapeHtml(p.region || '')}` +
-    (p.dataSubtype ? ` · ${escapeHtml(p.dataSubtype)}` : '') + `</span>`;
-
-  document.getElementById('rrName').value = currentUser.displayName || '';
-  document.getElementById('rrContact').value = currentUser.email || '';
-  document.getElementById('rrReason').value = '';
-  document.querySelectorAll('#requestReportModal .err').forEach(e => e.classList.remove('show'));
-  document.querySelectorAll('#requestReportModal .invalid').forEach(e => e.classList.remove('invalid'));
-
-  closeInspector();
-  document.getElementById('requestReportModal').classList.add('open');
-}
-function closeRequestReport(){
-  document.getElementById('requestReportModal').classList.remove('open');
-  currentReportPropertyId = null;
-}
-
-/* ---------- Viewer: submit (censor on save) ---------- */
-async function submitReportRequest(){
-  if(!currentUser){ toast('Sign in required'); return; }
-  if(!currentReportPropertyId){ toast('No property selected'); return; }
-  const name    = document.getElementById('rrName').value.trim();
-  const contact = document.getElementById('rrContact').value.trim();
-  const reason  = document.getElementById('rrReason').value.trim();
-  let ok = true;
-  [['rrName','errRrName',name],['rrContact','errRrContact',contact],['rrReason','errRrReason',reason]]
-    .forEach(([id,err,val]) => {
-      const el = document.getElementById(id), e = document.getElementById(err);
-      if(!val){ el.classList.add('invalid'); e.classList.add('show'); ok = false; }
-      else { el.classList.remove('invalid'); e.classList.remove('show'); }
-    });
-  if(!ok) return;
-
-  const p = props.find(x => x.id === currentReportPropertyId);
-  if(!p){ toast('Property not found'); return; }
-
-  const snapshot = {
-    name:p.name, developer:p.developer, type:p.type,
-    subType: p.type === 'Residential' ? p.resSub : p.comSub,
-    region:p.region, city:p.city, area:p.area, street:p.street, gps:p.gps,
-    lat:p.lat, lng:p.lng, bed:p.bed, bath:p.bath, wash:p.wash, floors:p.floors,
-    floorArea:p.floorArea, land:p.land, landSqm:p.landSqm,
-    txType:p.txType, txDate:p.txDate, term:p.term, termUnit:p.termUnit,
-    interest:p.interest, titleStatus:p.titleStatus, arms:p.arms,
-    amount:p.amount, amountUsd:p.amountUsd, desc:p.desc, source:p.source,
-    dataType:p.dataType, dataSubtype:p.dataSubtype,
-    purposeOfValuation:p.purposeOfValuation, basisOfValue:p.basisOfValue,
-    methodOfValuation:p.methodOfValuation, marketRent:p.marketRent,
-    valuationNotes:p.valuationNotes
-  };
-
-  const { addDoc, collection, doc, setDoc, serverTimestamp } = window.FB;
-
-  // Public (censored) doc
-  const censored = {
-    propertyId: p.id,
-    propertyName: p.name || '',
-    propertyArea: p.area || '',
-    propertyRegion: p.region || '',
-    requesterUid: currentUser.uid,
-    requesterEmail: currentUser.email || '',
-    requesterName: CENSOR_PLACEHOLDER,
-    requesterContact: CENSOR_PLACEHOLDER,
-    reason: CENSOR_PLACEHOLDER,
-    status: 'pending',
-    censorFields: { requesterName:true, requesterContact:true, reason:true },
-    reportSnapshot: snapshot,
-    createdAt: serverTimestamp(),
-    reviewedAt: null,
-    reviewedBy: null
-  };
-
-  try {
-    const ref = await addDoc(collection(window.FB.db, 'reportRequests'), censored);
-    // Private (raw PII) — protected by Firestore rules
-    await setDoc(doc(window.FB.db, 'reportRequests', ref.id, 'private', 'raw'), {
-      requesterName: name,
-      requesterContact: contact,
-      reason: reason,
-      savedAt: serverTimestamp()
-    });
-
-    closeRequestReport();
-    toast('✓ Request sent — an editor will review it');
-    updateReportsBadge();
-    if(document.getElementById('myReportsModal').classList.contains('open')) loadMyReports();
-    if(document.getElementById('reportRequestsModal').classList.contains('open')) loadReportRequests();
-  } catch(e){
-    console.error('submitReportRequest', e);
-    toast('Request failed: ' + e.message);
-  }
-}
-
-/* ---------- Viewer: my requests ---------- */
-async function openMyReportRequests(){
-  if(!currentUser){ toast('Sign in required'); return; }
-  document.getElementById('myReportsModal').classList.add('open');
-  await loadMyReports();
-}
-function closeMyReportRequests(){ document.getElementById('myReportsModal').classList.remove('open'); }
-
-async function loadMyReports(){
-  const body = document.getElementById('myReportsBody');
-  body.innerHTML = '<div class="empty-state">Loading…</div>';
-  try {
-    const { getDocs, query, collection, where } = window.FB;
-    const q = query(collection(window.FB.db, 'reportRequests'), where('requesterUid', '==', currentUser.uid));
-    const snap = await getDocs(q);
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-    myReportRequestsCache = list;
-
-    if(!list.length){
-      body.innerHTML = '<div class="empty-state">You haven\'t requested any reports yet.<br>Open a <b>Valuation Opinion</b> property and click "Request Valuation Report".</div>';
-      return;
-    }
-    body.innerHTML = list.map(r => {
-      const date = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : '—';
-      return `<div class="report-card">
-        <div class="rc-head">
-          <div>
-            <div class="rc-title">${escapeHtml(r.propertyName || 'Property')}</div>
-            <div class="rc-meta">${escapeHtml(r.propertyArea || '')}${r.propertyRegion ? ', ' + escapeHtml(r.propertyRegion) : ''} · ${escapeHtml(date)}</div>
-          </div>
-          <span class="report-status ${r.status}">${r.status}</span>
-        </div>
-        <div class="rc-actions">
-          ${r.status === 'approved' ? `<button class="view" onclick="openReportView('${r.id}')">📄 View Report</button>` : ''}
-          ${r.status === 'pending'  ? `<div style="font-size:11px;color:#b06000">Awaiting editor review…</div>` : ''}
-          ${r.status === 'rejected' ? `<div style="font-size:11px;color:#c5221f">Request rejected</div>` : ''}
-        </div>
-      </div>`;
-    }).join('');
-  } catch(e){
-    body.innerHTML = '<div class="empty-state">Error: ' + escapeHtml(e.message) + '</div>';
-  }
-}
-
-/* ---------- Editor/Admin: list ---------- */
-async function openReportRequests(){
-  if(!canEdit()){ toast('Editor or Admin only'); return; }
-  document.getElementById('reportRequestsModal').classList.add('open');
-  await loadReportRequests();
-}
-function closeReportRequests(){ document.getElementById('reportRequestsModal').classList.remove('open'); }
-
-async function loadReportRequests(){
-  const body = document.getElementById('reportRequestsBody');
-  body.innerHTML = '<div class="empty-state">Loading…</div>';
-  try {
-    const { getDocs, collection } = window.FB;
-    const snap = await getDocs(collection(window.FB.db, 'reportRequests'));
-    const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    list.sort((a, b) => {
-      if(a.status === 'pending' && b.status !== 'pending') return -1;
-      if(a.status !== 'pending' && b.status === 'pending') return 1;
-      return (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0);
-    });
-    reportRequestsCache = list;
-    updateReportsBadge();
-
-    if(!list.length){
-      body.innerHTML = '<div class="empty-state">No report requests yet.</div>';
-      return;
-    }
-    body.innerHTML = list.map(r => {
-      const date = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleString() : '—';
-      return `<div class="report-card">
-        <div class="rc-head">
-          <div>
-            <div class="rc-title">${escapeHtml(r.propertyName || 'Property')}</div>
-            <div class="rc-meta">${escapeHtml(r.propertyArea || '')}${r.propertyRegion ? ', ' + escapeHtml(r.propertyRegion) : ''} · ${escapeHtml(date)}</div>
-            <div class="rc-meta">From: <b>${escapeHtml(r.requesterEmail || '')}</b></div>
-          </div>
-          <span class="report-status ${r.status}">${r.status}</span>
-        </div>
-        <div class="rc-actions">
-          ${r.status === 'pending'  ? `<button class="view" onclick="openReportReview('${r.id}')">📋 Review</button>` : ''}
-          ${r.status === 'approved' ? `<button class="view" onclick="openReportView('${r.id}')">📄 View</button>` : ''}
-        </div>
-      </div>`;
-    }).join('');
-  } catch(e){
-    body.innerHTML = '<div class="empty-state">Error: ' + escapeHtml(e.message) + '</div>';
-  }
-}
-
-/* ---------- Editor/Admin: review (uncensor + edit) ---------- */
-async function openReportReview(requestId){
-  if(!canEdit()) return;
-  currentReportRequestId = requestId;
-  document.getElementById('reportReviewModal').classList.add('open');
-  const body = document.getElementById('reportReviewBody');
-  body.innerHTML = '<div class="empty-state">Loading…</div>';
-
-  try {
-    const { doc, getDoc } = window.FB;
-    const snap = await getDoc(doc(window.FB.db, 'reportRequests', requestId));
-    if(!snap.exists()){ body.innerHTML = '<div class="empty-state">Not found</div>'; return; }
-    const req = { id: requestId, ...snap.data() };
-
-    let raw = null;
+async function bootstrapUser(user){
+  currentUser = user;
+  isAdmin = false;
+  isEditor = false;
+  if(user){
     try {
-      const rawSnap = await getDoc(doc(window.FB.db, 'reportRequests', requestId, 'private', 'raw'));
-      if(rawSnap.exists()) raw = rawSnap.data();
-    } catch(e){ console.warn('raw read failed:', e); }
-
-    document.getElementById('reportReviewTitle').textContent = 'Review: ' + (req.propertyName || 'Property');
-
-    const cf = req.censorFields || {};
-    const nameVal    = raw?.requesterName    ?? req.requesterName    ?? '';
-    const contactVal = raw?.requesterContact ?? req.requesterContact ?? '';
-    const reasonVal  = raw?.reason           ?? req.reason           ?? '';
-
-    body.innerHTML = `
-      <div class="section-title" style="margin-top:0">Requester (raw values)</div>
-      <div style="font-size:11px;color:#666;margin-bottom:8px">
-        Uncheck a box to <b>show</b> that field in the released report. Checked = <span class="redacted">REDACTED</span>.
-      </div>
-      ${censorRow('censorName',    'Full Name', nameVal,    cf.requesterName !== false)}
-      ${censorRow('censorContact', 'Contact',   contactVal, cf.requesterContact !== false)}
-      ${censorRow('censorReason',  'Reason',    reasonVal,  cf.reason !== false)}
-
-      <div class="section-title">Admin / Editor Notes</div>
-      <div class="field full">
-        <label>Internal notes (not shown to viewer)</label>
-        <textarea id="rvAdminNotes" rows="2" maxlength="1000">${escapeHtml(req.adminNotes || '')}</textarea>
-      </div>
-
-      <div class="section-title">Property Snapshot</div>
-      <div style="font-size:11.5px;color:#666;line-height:1.5">
-        ${escapeHtml(req.propertyName || '')}<br>
-        ${escapeHtml(req.propertyArea || '')}${req.propertyRegion ? ', ' + escapeHtml(req.propertyRegion) : ''}<br>
-        Report will be rendered from this snapshot at approval time.
-      </div>
-    `;
-  } catch(e){
-    body.innerHTML = '<div class="empty-state">Error: ' + escapeHtml(e.message) + '</div>';
-  }
-}
-function censorRow(id, label, value, checked){
-  return `<div class="censor-row ${checked ? 'on' : ''}" id="${id}Row">
-    <input type="checkbox" id="${id}" ${checked ? 'checked' : ''} onchange="toggleCensorRow('${id}')">
-    <div>
-      <label>${escapeHtml(label)}</label>
-      <div class="censor-val">${escapeHtml(value || '')}</div>
-    </div>
-    <span class="redacted" id="${id}Tag">${checked ? 'REDACT' : 'SHOW'}</span>
-  </div>`;
-}
-window.toggleCensorRow = function(id){
-  const cb = document.getElementById(id);
-  const row = document.getElementById(id + 'Row');
-  const tag = document.getElementById(id + 'Tag');
-  row.classList.toggle('on', cb.checked);
-  tag.textContent = cb.checked ? 'REDACT' : 'SHOW';
-};
-function closeReportReview(){
-  document.getElementById('reportReviewModal').classList.remove('open');
-  currentReportRequestId = null;
-}
-
-async function approveReportRequest(){
-  if(!currentReportRequestId){ toast('No request selected'); return; }
-  if(!canEdit()){ toast('Editor or Admin only'); return; }
-  const censorFlags = {
-    requesterName:    document.getElementById('censorName').checked,
-    requesterContact: document.getElementById('censorContact').checked,
-    reason:           document.getElementById('censorReason').checked
-  };
-  try {
-    const { doc, getDoc, updateDoc, serverTimestamp } = window.FB;
-
-    // Re-read to get raw values (in case modal was opened long ago)
-    let raw = {};
-    try {
-      const rawSnap = await getDoc(doc(window.FB.db, 'reportRequests', currentReportRequestId, 'private', 'raw'));
-      if(rawSnap.exists()) raw = rawSnap.data();
-    } catch(e){}
-
-    const finalName    = censorFlags.requesterName    ? CENSOR_PLACEHOLDER : (raw.requesterName    || '');
-    const finalContact = censorFlags.requesterContact ? CENSOR_PLACEHOLDER : (raw.requesterContact || '');
-    const finalReason  = censorFlags.reason           ? CENSOR_PLACEHOLDER : (raw.reason           || '');
-
-    await updateDoc(doc(window.FB.db, 'reportRequests', currentReportRequestId), {
-      status: 'approved',
-      requesterName: finalName,
-      requesterContact: finalContact,
-      reason: finalReason,
-      censorFields: censorFlags,
-      adminNotes: (document.getElementById('rvAdminNotes')?.value || '').trim(),
-      reviewedAt: serverTimestamp(),
-      reviewedBy: currentUser?.email || 'unknown'
-    });
-    closeReportReview();
-    await loadReportRequests();
-    updateReportsBadge();
-    toast('✓ Report approved & released');
-  } catch(e){
-    console.error('approve:', e);
-    toast('Approve failed: ' + e.message);
-  }
-}
-
-async function rejectReportRequest(){
-  if(!currentReportRequestId){ toast('No request selected'); return; }
-  if(!canEdit()){ toast('Editor or Admin only'); return; }
-  if(!confirm('Reject this report request?')) return;
-  try {
-    const { doc, updateDoc, serverTimestamp } = window.FB;
-    await updateDoc(doc(window.FB.db, 'reportRequests', currentReportRequestId), {
-      status: 'rejected',
-      adminNotes: (document.getElementById('rvAdminNotes')?.value || '').trim(),
-      reviewedAt: serverTimestamp(),
-      reviewedBy: currentUser?.email || 'unknown'
-    });
-    closeReportReview();
-    await loadReportRequests();
-    updateReportsBadge();
-    toast('Request rejected');
-  } catch(e){
-    toast('Reject failed: ' + e.message);
-  }
-}
-
-/* ---------- Doc-form report view ---------- */
-async function openReportView(requestId){
-  if(!currentUser){ toast('Sign in required'); return; }
-  currentViewingReportId = requestId;
-  document.getElementById('reportViewModal').classList.add('open');
-  const body = document.getElementById('reportViewBody');
-  body.innerHTML = '<div class="empty-state">Generating report…</div>';
-
-  try {
-    const { doc, getDoc } = window.FB;
-    const snap = await getDoc(doc(window.FB.db, 'reportRequests', requestId));
-    if(!snap.exists()){ body.innerHTML = '<div class="empty-state">Report not found</div>'; return; }
-    const r = { id: requestId, ...snap.data() };
-
-    // Permission: owner OR editor/admin
-    if(r.requesterUid !== currentUser.uid && !canEdit()){
-      body.innerHTML = '<div class="empty-state">Not authorised</div>';
-      return;
+      const snap = await window.FB.getDoc(window.FB.doc(window.FB.db, 'users', user.uid));
+      const role = snap.exists() ? (snap.data().role || 'viewer') : 'viewer';
+      isAdmin = role === 'admin';
+      isEditor = role === 'admin' || role === 'editor';
+    } catch(e){
+      console.warn('user role fetch failed', e);
     }
-    if(r.status !== 'approved' && r.requesterUid === currentUser.uid){
-      body.innerHTML = `<div class="empty-state">Report is <b>${escapeHtml(r.status)}</b>. An editor must approve it first.</div>`;
-      return;
-    }
-
-    const html = buildReportDocHTML(r);
-    body.innerHTML = html;
-    window.__lastReportHTML = html;
-    window.__lastReportName = (r.propertyName || 'report').replace(/[^\w\-]+/g, '_');
-    document.getElementById('reportViewTitle').textContent = 'Valuation Report: ' + (r.propertyName || 'Property');
-  } catch(e){
-    console.error('openReportView:', e);
-    body.innerHTML = '<div class="empty-state">Error: ' + escapeHtml(e.message) + '</div>';
   }
-}
-function closeReportView(){
-  document.getElementById('reportViewModal').classList.remove('open');
-  currentViewingReportId = null;
+  renderAuthBox();
+  updatePermissions();
 }
 
-function buildReportDocHTML(r){
-  const s = r.reportSnapshot || {};
-  const issued = new Date().toLocaleDateString();
-  const approvedAt = r.reviewedAt?.toDate ? r.reviewedAt.toDate().toLocaleString() : '—';
-  const row = (k, v) => {
-    const has = v != null && String(v).trim() !== '';
-    return `<tr><td class="k">${escapeHtml(k)}</td><td class="v">${has ? escapeHtml(v) : '—'}</td></tr>`;
-  };
-  const money = v => v != null && v !== '' ? 'GHS ' + Number(v).toLocaleString() : '—';
-  const usd   = v => v != null && v !== '' ? 'USD ' + Number(v).toLocaleString() : '—';
-
-  return `<div class="report-doc">
-    <h1>Property Valuation Report</h1>
-    <div class="report-meta">
-      Report ID: ${escapeHtml(r.id)}<br>
-      Issued: ${escapeHtml(issued)} · Approved: ${escapeHtml(approvedAt)}
-    </div>
-
-    <h2>Property Identification</h2>
-    <table>
-      ${row('Property Name', s.name)}
-      ${row('Developer', s.developer)}
-      ${row('Type', s.type)}
-      ${row('Sub-Type', s.subType)}
-      ${row('Ghana Post GPS', s.gps)}
-      ${row('Street', s.street)}
-      ${row('Neighbourhood / Area', s.area)}
-      ${row('City / Town', s.city)}
-      ${row('Region', s.region)}
-      ${row('Coordinates', (s.lat != null && s.lng != null) ? `${Number(s.lat).toFixed(6)}, ${Number(s.lng).toFixed(6)}` : null)}
-    </table>
-
-    <h2>Accommodation &amp; Site</h2>
-    <table>
-      ${row('Floor Area', s.floorArea != null ? s.floorArea + ' sqm' : null)}
-      ${row('Land Size', s.land != null ? s.land + ' acre' + (s.landSqm != null ? ` (${Number(s.landSqm).toFixed(2)} sqm)` : '') : null)}
-      ${row('Bedrooms', s.bed)}
-      ${row('Bathrooms', s.bath)}
-      ${row('Washrooms', s.wash)}
-      ${row('Total Floors', s.floors)}
-    </table>
-
-    <h2>Tenure &amp; Transaction</h2>
-    <table>
-      ${row('Transaction Type', s.txType)}
-      ${row('Date of Transaction', s.txDate)}
-      ${row('Unexpired Term', s.term != null ? `${s.term} ${s.termUnit || 'years'}` : null)}
-      ${row('Interest', s.interest)}
-      ${row('Title Status', s.titleStatus)}
-      ${row('Arms Length Transaction', s.arms)}
-    </table>
-
-    <h2>Valuation &amp; Pricing</h2>
-    <table>
-      ${row('Amount (GHS)', money(s.amount))}
-      ${row('Amount (USD)', usd(s.amountUsd))}
-      ${row('Data Type', s.dataType)}
-      ${row('Valuation Category', s.dataSubtype)}
-      ${row('Purpose of Valuation', s.purposeOfValuation)}
-      ${row('Basis of Value', s.basisOfValue)}
-      ${row('Method of Valuation', s.methodOfValuation)}
-      ${row('Market Rent', money(s.marketRent))}
-    </table>
-
-    <h2>Notes</h2>
-    <table>
-      ${row('Property Description', s.desc)}
-      ${row('Valuation Notes', s.valuationNotes)}
-      ${row('Source of Data', s.source)}
-    </table>
-
-    <h2>Request Details</h2>
-    <table>
-      ${row('Requested By', r.requesterName)}
-      ${row('Contact', r.requesterContact)}
-      ${row('Reason for Request', r.reason)}
-      ${row('Reviewed By', r.reviewedBy)}
-    </table>
-
-    <div class="footer">
-      This report is generated from a snapshot of the market-data record at the time the request was made.
-      Personal information may be redacted at the discretion of the reviewing editor/admin.
-      © Ghana Property Map — Market Data.
-    </div>
-  </div>`;
+function subscribeProps(){
+  const { collection, onSnapshot, query } = window.FB;
+  if(unsubProps) unsubProps();
+  unsubProps = onSnapshot(query(collection(window.FB.db, 'properties')), snap => {
+    props.length = 0;
+    snap.forEach(d => props.push({ id: d.id, ...d.data() }));
+    refresh();
+  }, err => console.error('props stream', err));
 }
 
-function printReport(){
-  const html = window.__lastReportHTML;
-  if(!html){ toast('Nothing to print'); return; }
-  const w = window.open('', '_blank');
-  w.document.write(`<!DOCTYPE html><html><head><title>Valuation Report</title>
-    <style>
-      body{font-family:'Segoe UI',Roboto,sans-serif;color:#111;padding:24px;line-height:1.55;max-width:900px;margin:0 auto}
-      h1{font-size:20px;margin:0 0 4px;color:#0b2a4a;border-bottom:2px solid #0b2a4a;padding-bottom:8px}
-      .report-meta{font-size:11px;color:#888;margin-bottom:16px}
-      h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#0b2a4a;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #e5e9ee}
-      table{width:100%;border-collapse:collapse;font-size:12.5px}
-      td{padding:6px 4px;vertical-align:top;border-bottom:1px solid #f5f7fa}
-      td.k{color:#666;font-weight:600;width:40%;white-space:nowrap}
-      td.v{color:#111;word-break:break-word}
-      .footer{margin-top:24px;padding-top:12px;border-top:1px solid #e5e9ee;font-size:10.5px;color:#888;font-style:italic;line-height:1.5}
-    </style></head><body>${html}</body></html>`);
-  w.document.close();
-  w.focus();
-  setTimeout(() => w.print(), 250);
-}
+/* ------------ boot ------------ */
+window.addEventListener('fb-ready', () => {
+  initMap();
+  updateFxBanner();
+  fetchFxRate(false);
 
-function downloadReportHTML(){
-  const html = window.__lastReportHTML;
-  if(!html){ toast('Nothing to download'); return; }
-  const name = window.__lastReportName || 'report';
-  const full = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Valuation Report</title>
-    <style>
-      body{font-family:'Segoe UI',Roboto,sans-serif;color:#111;padding:24px;line-height:1.55;max-width:900px;margin:0 auto}
-      h1{font-size:20px;margin:0 0 4px;color:#0b2a4a;border-bottom:2px solid #0b2a4a;padding-bottom:8px}
-      .report-meta{font-size:11px;color:#888;margin-bottom:16px}
-      h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:#0b2a4a;margin:18px 0 8px;padding-bottom:4px;border-bottom:1px solid #e5e9ee}
-      table{width:100%;border-collapse:collapse;font-size:12.5px}
-      td{padding:6px 4px;vertical-align:top;border-bottom:1px solid #f5f7fa}
-      td.k{color:#666;font-weight:600;width:40%;white-space:nowrap}
-      td.v{color:#111;word-break:break-word}
-      .footer{margin-top:24px;padding-top:12px;border-top:1px solid #e5e9ee;font-size:10.5px;color:#888;font-style:italic;line-height:1.5}
-    </style></head><body>${html}</body></html>`;
-  downloadBlob(full, name + '.html', 'text/html');
-  toast('Report downloaded');
-}
+  window.FB.onAuthStateChanged(window.FB.auth, async user => {
+    await bootstrapUser(user);
+    subscribeProps();
+  });
 
-/* ---------- Pending badge ---------- */
-async function updateReportsBadge(){
-  const el = document.getElementById('pendingReportsCount');
-  if(!el) return;
-  if(!canEdit()){ el.style.display = 'none'; return; }
-  try {
-    const { getDocs, query, collection, where } = window.FB;
-    const q = query(collection(window.FB.db, 'reportRequests'), where('status', '==', 'pending'));
-    const snap = await getDocs(q);
-    const count = snap.size;
-    el.textContent = count;
-    el.style.display = count > 0 ? 'inline-block' : 'none';
-  } catch(e){
-    // index not yet created — silently ignore
-    el.style.display = 'none';
-  }
-}
-
-/* ============================================================
-   INIT
-   ============================================================ */
-initMap();
-refresh();
-fetchFxRate(false);
-updateAuthUI();
-updatePermissions();
-
-/* ---------- Share-link importer ---------- */
-if(location.hash.startsWith('#map=') || location.hash.startsWith('#data=')){
-  try {
-    const raw = location.hash.slice(location.hash.indexOf('=') + 1);
-    const shared = JSON.parse(decodeURIComponent(escape(atob(raw))));
-    if(Array.isArray(shared) && shared.length){
-      const cleaned = shared.map(sanitizeImportedRecord).filter(Boolean);
-      if(cleaned.length && confirm(`This link contains ${cleaned.length} shared properties. Load them into Firestore?`)){
-        (async () => {
-          for(const rec of cleaned){
-            await window.FB.setDoc(window.FB.doc(window.FB.db, 'properties', rec.id), rec, { merge: true });
-          }
-          toast(`✓ Loaded ${cleaned.length} properties`);
-        })();
-      }
-    }
-    history.replaceState(null, '', location.pathname);
-  } catch(e){ console.warn('Bad share link', e); }
-}
+  // Ensure viewer role class is set even if user is anonymous
+  updatePermissions();
+});
 </script>
 </body>
 </html>
-            
