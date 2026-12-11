@@ -186,6 +186,12 @@ body.role-editor [data-requires-admin]{display:none!important}
 .insp-extra-actions .request-report{background:#eef4fb;color:var(--navy);border:1px solid #cfe0f2}
 .insp-extra-actions .view-report{background:var(--green);color:#fff}
 .insp-extra-actions .status-badge{display:flex;align-items:center;justify-content:center;padding:9px;border-radius:8px;font-size:12px;font-weight:700;background:#f5f7fa;color:#666;border:1px dashed #ccc;flex:1}
+#pasteReportSection{background:#f8fbff;border:1px solid #cfe0f2;border-radius:10px;padding:12px;margin-bottom:14px;grid-column:1/-1}
+#pasteReportSection .section-title{border-top:none;padding-top:0;margin-top:0;color:var(--navy)}
+#extractionSummary .extract-success{background:#f3fbf5;border:1px solid #b6e2c4;border-radius:8px;padding:10px;font-size:12px;color:#1a4d2a;line-height:1.5}
+#extractionSummary .extract-warn{background:#fff8e6;border:1px solid #f7d888;border-radius:8px;padding:10px;font-size:12px;color:#7a5a00;line-height:1.5}
+#extractionSummary .extract-empty{background:#fce8e6;border:1px solid #f5c2be;border-radius:8px;padding:10px;font-size:12px;color:var(--red)}
+#extractionSummary .badge-found{display:inline-block;background:#fff;border:1px solid #cfe6d5;padding:2px 8px;border-radius:10px;font-size:11px;margin:2px 2px 0 0;color:#0d652d;font-weight:600}
 @media print{#sidebar,#toggleSidebar,#basemapToggle,.fab-stack,.adding-banner,.toast,.overlay,#authBox{display:none!important}#mapWrap{position:static;height:100vh}#map{height:100vh!important}}
 @media print{html,body{overflow:visible!important;height:auto!important;background:#fff!important}#reportViewModal.open.overlay{display:block!important;position:static!important;background:#fff!important;padding:0!important}#reportViewModal .card{box-shadow:none!important;border-radius:0!important;max-width:100%!important;max-height:none!important}#reportViewModal .card-head,#reportViewModal .card-foot{display:none!important}#reportViewModal .card-body{overflow:visible!important;max-height:none!important;padding:20px!important}}
 @media(max-width:640px){
@@ -239,7 +245,7 @@ body.role-editor [data-requires-admin]{display:none!important}
       </div>
       <div class="menu-section">
         <h4>Reports</h4>
-        <button class="menu-item" onclick="closeMenu();openEdit(null, null, 'report')"><span class="mi-icon">📝</span><span class="mi-label">Report a Building<span class="mi-hint">Submit property data for review</span></span></button>
+        <button class="menu-item" onclick="closeMenu();openEdit(null, null, 'report')"><span class="mi-icon">📝</span><span class="mi-label">Report a Building<span class="mi-hint">Paste a report or fill the form</span></span></button>
         <button class="menu-item" onclick="closeMenu();openMyReportRequests()"><span class="mi-icon">📄</span><span class="mi-label">My Report Requests<span class="mi-hint">Track your requests</span></span></button>
         <button class="menu-item" onclick="closeMenu();openReportRequests()" data-requires-report-review><span class="mi-icon">📋</span><span class="mi-label">Report Requests<span class="mi-hint">Review viewer requests</span><span class="badge-count" id="pendingReportsCount" style="display:none">0</span></span></button>
       </div>
@@ -323,7 +329,23 @@ body.role-editor [data-requires-admin]{display:none!important}
     <div class="card-body">
       <div class="form-grid">
 
-        <!-- ===== REPORTER SECTION (only visible in report mode) ===== -->
+        <!-- ============ PASTE REPORT TEXT ============ -->
+        <div id="pasteReportSection" style="display:none">
+          <div class="section-title">📄 Paste Report Text <span style="font-weight:400;text-transform:none;color:var(--muted);font-size:11px">(optional — auto-fills form below)</span></div>
+          <div class="field full">
+            <textarea id="pasteReportText" rows="8"
+              placeholder="Paste the property report here. Plain English, from Word, email, or copied PDF text.&#10;&#10;Example:&#10;Subject property is a 4-bedroom detached house at East Legon, Greater Accra.&#10;Ghana Post GPS: GA-123-4567.&#10;Floor area 320 sqm on 0.5 acre of land.&#10;Sold in March 2024 for GHS 2,500,000. Freehold title, registered.&#10;Developed by XYZ Estates Ltd."
+              style="font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.5"></textarea>
+            <div class="hint-line">We'll extract region, area, GPS, bedrooms, price, dates, interest, etc. Review and correct before submitting.</div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button type="button" onclick="runExtraction()" style="flex:1;padding:9px;border:none;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;background:var(--navy);color:#fff">🔍 Auto-Extract Details</button>
+            <button type="button" onclick="loadSampleReport()" style="padding:9px 14px;border:none;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;background:#e5e7eb;color:#111">Sample</button>
+          </div>
+          <div id="extractionSummary" style="margin-top:8px"></div>
+        </div>
+
+        <!-- ============ REPORTER INFORMATION ============ -->
         <div id="reportMetaSection" style="display:none; grid-column:1/-1">
           <div class="section-title" style="margin-top:0">Reporter Information (censored on submit)</div>
           <div class="field full"><label>Your Full Name <span class="required-star">*</span></label><input id="repName" maxlength="120" autocomplete="off" placeholder="e.g. Ama Serwaa"><div class="err" id="errRepName">Required</div></div>
@@ -583,7 +605,7 @@ body.role-editor [data-requires-admin]{display:none!important}
 </div>
 
 <div class="overlay" id="reportReviewModal" onclick="if(event.target===this)closeReportReview()">
-  <div class="card" onclick="event.stopPropagation()">
+  <div class="card" onclick="event.stopPropagation()" style="max-width:760px">
     <div class="card-head">
       <div class="ttl" id="reportReviewTitle">Review Request</div>
       <div class="actions"><button onclick="closeReportReview()">✕</button></div>
@@ -669,8 +691,9 @@ body.role-editor [data-requires-admin]{display:none!important}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+<script>
 /* =========================================================================
-   GHANA PROPERTY MAP — FULL SCRIPT (with report workflow)
+   GHANA PROPERTY MAP — FULL SCRIPT (with smart report extraction)
    ========================================================================= */
 const LS_LOCS = 'gh_locs_v1';
 const LS_FX = 'gh_fx_v1';
@@ -687,79 +710,17 @@ let currentUser = null;
 let isAdmin = false;
 let isEditor = false;
 let unsubProps = null;
-let seedAttempted = false;
 let saving = false;
 function canEdit(){ return isAdmin || isEditor; }
 
-/* ---- escapeHtml (used everywhere) ---- */
+/* ---------- escapeHtml ---------- */
 function escapeHtml(s){
   return String(s ?? '').replace(/[&<>"']/g, c => (
     {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
   ));
 }
 
-const GH_LOCS = {
-  "Greater Accra": {
-    "Accra": {
-      "Kanda":{"Kanda Highway":[5.587,-0.178],"Kanda Estate Road":[5.585,-0.176]},
-      "Osu":{"Oxford Street":[5.557,-0.182],"Ring Road East":[5.560,-0.175]},
-      "East Legon":{"Lagos Avenue":[5.633,-0.158],"Boundary Road":[5.635,-0.155]},
-      "West Legon":{"Westland Boulevard":[5.635,-0.190]},
-      "Madina":{"Madina Market Road":[5.683,-0.166]},
-      "Spintex":{"Spintex Road":[5.620,-0.120]},
-      "Cantonments":{"Cantonments Road":[5.575,-0.185]},
-      "Airport Residential Area":{"Airport Road":[5.600,-0.180]},
-      "Dansoman":{"Dansoman Road":[5.545,-0.262]},
-      "Achimota":{"Mile 7 Road":[5.620,-0.230]},
-      "Legon":{"University Avenue":[5.650,-0.187]},
-      "Adabraka":{"Ring Road":[5.560,-0.205]},
-      "Haatso":{"Haatso Road":[5.650,-0.215]},
-      "Dome":{"Dome Road":[5.665,-0.235]}
-    },
-    "Achimota":{"Achimota Central":{"Mile 7 Road":[5.620,-0.230]}},
-    "Amasaman":{"Amasaman Central":{"Amasaman Main Road":[5.700,-0.300]}},
-    "Kasoa":{"Kasoa Central":{"Kasoa Main Road":[5.535,-0.420]}},
-    "Tema":{"Tema Central":{"Tema Harbour Road":[5.666,-0.016]}}
-  },
-  "Ashanti": {
-    "Kumasi": {
-      "Adum":{"Adum Main Street":[6.688,-1.624],"Prempeh II Street":[6.690,-1.622]},
-      "Asokwa":{"Asokwa Road":[6.670,-1.610]},
-      "KNUST Area":{"University Road":[6.674,-1.571]},
-      "Ejisu":{"Ejisu Main Road":[6.730,-1.360]},
-      "Santasi":{"Santasi Road":[6.660,-1.640]},
-      "Kwadaso":{"Kwadaso Road":[6.690,-1.660]},
-      "Tafo":{"Tafo Road":[6.720,-1.610]},
-      "Suame":{"Suame Road":[6.710,-1.640]}
-    },
-    "Kumawu":{"Kumawu Central":{"Kumawu Road":[6.950,-1.450]}},
-    "Obuasi":{"Obuasi Central":{"Obuasi Main Road":[6.200,-1.680]}}
-  },
-  "Western": {"Takoradi":{"Market Circle":{"Market Circle Road":[4.895,-1.760]},"Anaji":{"Anaji Road":[4.920,-1.780]}},"Sekondi":{"Sekondi Central":{"Sekondi Road":[4.930,-1.700]}}},
-  "Central": {"Cape Coast":{"Cape Coast Central":{"Castle Road":[5.105,-1.245]}},"Winneba":{"Winneba Central":{"Winneba Road":[5.350,-0.630]}}},
-  "Eastern": {"Koforidua":{"Koforidua Central":{"Koforidua Road":[6.095,-0.260]}},"Nsawam":{"Nsawam Central":{"Nsawam Road":[5.800,-0.350]}}},
-  "Volta": {"Ho":{"Ho Central":{"Ho Road":[6.600,0.470]}}},
-  "Northern": {"Tamale":{"Tamale Central":{"Tamale Road":[9.400,-0.840]}}},
-  "Upper East": {"Bolgatanga":{"Bolgatanga Central":{"Bolgatanga Road":[10.790,-0.850]}}},
-  "Upper West": {"Wa":{"Wa Central":{"Wa Road":[10.060,-2.500]}}},
-  "Bono": {"Sunyani":{"Sunyani Central":{"Sunyani Road":[7.340,-2.330]}}},
-  "Bono East": {"Techiman":{"Techiman Central":{"Techiman Road":[7.590,-1.940]}}},
-  "Ahafo": {"Goaso":{"Goaso Central":{"Goaso Road":[6.800,-2.520]}}},
-  "Western North": {"Sefwi Wiawso":{"Sefwi Wiawso Central":{"Sefwi Road":[6.200,-2.490]}}},
-  "Oti": {"Dambai":{"Dambai Central":{"Dambai Road":[8.070,0.180]}}},
-  "Savannah": {"Damongo":{"Damongo Central":{"Damongo Road":[9.080,-1.820]}}},
-  "North East": {"Nalerigu":{"Nalerigu Central":{"Nalerigu Road":[10.530,-0.370]}}}
-};
-
-let props = [];
-props.__reportCache = {};
-let map, markerLayer, baseLayer = null, baseLayerType = 'street';
-let filters = { tx:null, region:null };
-let addingMode = false, currentId = null, pendingPin = null;
-let currentType = '', currentStep = 1;
-let editorMode = 'property';
-
-/* ------------ UI helpers ------------ */
+/* ---------- UI helpers ---------- */
 function toast(msg){
   const t = document.getElementById('toast');
   if(!t) return;
@@ -782,7 +743,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeMenu(); });
 
-/* ------------ FX ------------ */
+/* ---------- FX ---------- */
 async function fetchFxRate(force){
   const rateEl = document.getElementById('fxRate');
   if(rateEl) rateEl.textContent = 'loading…';
@@ -837,7 +798,7 @@ function onAmountInput(which){
   suppressAmountSync = false;
 }
 
-/* ------------ Map ------------ */
+/* ---------- Map ---------- */
 const TILE_LAYERS = {
   street: { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 },
   satellite: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri, Maxar, Earthstar Geographics', maxZoom: 19 }
@@ -905,7 +866,7 @@ function useMyLocation(){
   }, () => toast('Could not get location'));
 }
 
-/* ------------ Filter / render ------------ */
+/* ---------- Filter / render ---------- */
 function getVisible(){
   const q = document.getElementById('searchBox').value.toLowerCase().trim();
   return props.filter(p => {
@@ -958,17 +919,16 @@ function renderStats(visible){
 function toggleTx(tx){ filters.tx = filters.tx === tx ? null : tx; refresh(); }
 function toggleRegion(r){ filters.region = filters.region === r ? null : r; refresh(); }
 
-/* ------------ Formatting helpers ------------ */
+/* ---------- Formatting helpers ---------- */
 function fmtLand(p){ if(p.land == null) return null; return `${p.land} acre (${p.landSqm ? Number(p.landSqm).toFixed(2) + ' sqm' : ''})`.trim(); }
 function fmtFloorArea(p){ return p.floorArea != null ? `${p.floorArea} sqm` : null; }
 function fmtTerm(p){ return p.term != null ? `${p.term} ${p.termUnit || 'years'}` : null; }
 
-/* ------------ Inspector ------------ */
+/* ---------- Inspector ---------- */
 async function openInspector(id){
   const p = props.find(x => x.id === id); if(!p) return;
   currentId = id;
   try { await loadReportCacheFor(p.id); } catch(e){ console.warn(e); }
-
   document.getElementById('inspTitle').textContent = p.name || 'Property';
   const sub = p.type === 'Residential' ? p.resSub : p.comSub;
   const rows = [
@@ -1004,10 +964,7 @@ async function openInspector(id){
     html += `<tr><td class="k">${escapeHtml(k)}</td><td class="v">${has ? escapeHtml(v) : '<span class="no-val">No value</span>'}</td></tr>`;
   });
   html += '</table>';
-
-  // Always show report actions (any property, any user)
   html += renderReportActionsForInspector(p);
-
   if(p.lat != null && p.lng != null){
     html += `<div class="loc-bar"><div>📍 near ${escapeHtml(p.area || 'unknown')}, ${escapeHtml(p.region || '')}</div><div class="coords">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)} <a href="https://www.google.com/maps?q=${p.lat},${p.lng}" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a></div></div>`;
   }
@@ -1027,7 +984,7 @@ async function deleteCurrent(){
   } catch(e){ toast('Delete failed: ' + e.message); }
 }
 
-/* ------------ Location suggester ------------ */
+/* ---------- Location suggester ---------- */
 const PREFIX_LOOKUP = {
   'acc':['Accra','Achimota'], 'kum':['Kumasi','Kumawu'], 'leg':['Legon','East Legon','West Legon'],
   'kan':['Kanda'], 'osu':['Osu'], 'mad':['Madina'], 'spin':['Spintex'], 'tem':['Tema'],
@@ -1177,7 +1134,7 @@ function onStreetPicked(s){
   }
 }
 
-/* ------------ Form helpers ------------ */
+/* ---------- Form helpers ---------- */
 function formatGps(input){
   let v = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
   let out = '';
@@ -1264,7 +1221,6 @@ function wizBack(step){ if(step === 2) showStep(1); else if(step === 3) showStep
 function onTxTypeChange(){
   document.getElementById('amountStar').style.display = (document.getElementById('eTxType').value === 'Sale') ? 'inline' : 'none';
 }
-
 function onDataTypeChange(){
   const isV = document.getElementById('eDataType').value === 'Valuation Opinion';
   document.getElementById('valuationSectionTitle').style.display = isV ? '' : 'none';
@@ -1306,7 +1262,7 @@ function onMarketRentInput(){
   }
 }
 
-/* ------------ openEdit (supports report mode) ------------ */
+/* ---------- openEdit (supports report mode) ---------- */
 function openEdit(p, pinLatLng, mode){
   editorMode = (mode === 'report') ? 'report' : 'property';
   const isReport = editorMode === 'report';
@@ -1314,22 +1270,23 @@ function openEdit(p, pinLatLng, mode){
   if(isReport && !currentUser){ toast('Sign in to submit a report'); return; }
   if(!isReport && !canEdit()){ toast(currentUser ? 'Editor or admin required' : 'Sign in to add/edit'); return; }
 
-  // Reporter section
+  document.getElementById('pasteReportSection').style.display = isReport ? 'block' : 'none';
   document.getElementById('reportMetaSection').style.display = isReport ? 'block' : 'none';
+
   if(isReport){
     document.getElementById('repName').value = currentUser.displayName || '';
     document.getElementById('repContact').value = currentUser.email || '';
     document.getElementById('repReason').value = '';
+    document.getElementById('pasteReportText').value = '';
+    document.getElementById('extractionSummary').innerHTML = '';
     document.querySelectorAll('#reportMetaSection .err').forEach(e => e.classList.remove('show'));
     document.querySelectorAll('#reportMetaSection .invalid').forEach(e => e.classList.remove('invalid'));
   }
 
-  // Title + save button text
   document.getElementById('editTitle').textContent = isReport ? 'Report a Building' : (p ? 'Edit Property' : 'Add Property');
   const saveBtn = document.querySelector('#editor .card-foot .b-green');
   if(saveBtn) saveBtn.textContent = isReport ? '📤 Submit Report' : '💾 Save Property';
 
-  // In report mode, ignore p (fresh form)
   const src = isReport ? null : p;
   const f = id => document.getElementById(id);
   f('eName').value = src?.name || '';
@@ -1414,7 +1371,7 @@ function closeEditor(){
   editorMode = 'property';
 }
 
-/* ------------ validation helpers ------------ */
+/* ---------- validation ---------- */
 function numInRange(el, min, max, label, errs){
   if(el.value.trim() === '') return null;
   const v = Number(el.value);
@@ -1436,8 +1393,6 @@ function intInRange(el, min, max, label, errs){
   }
   return v;
 }
-
-/* ------------ Extract property form data ------------ */
 function readPropertyForm(){
   const f = id => document.getElementById(id).value.trim();
   const errs = [];
@@ -1567,15 +1522,13 @@ function readPropertyForm(){
   };
 }
 
-/* ------------ saveEditor (branches) ------------ */
+/* ---------- saveEditor (branches) ---------- */
 async function saveEditor(){
   if(editorMode === 'report') return submitReportFromEditor();
   if(saving) return;
   if(!canEdit()){ toast('Editor or admin required'); return; }
-
   const formData = readPropertyForm();
   if(!formData) return;
-
   const editId = document.getElementById('editor').dataset.editId;
   const existing = editId ? props.find(p => p.id === editId) : null;
   const rec = {
@@ -1585,25 +1538,22 @@ async function saveEditor(){
     updatedAt: new Date().toISOString(),
     updatedBy: currentUser ? currentUser.email : ''
   };
-
   saving = true;
   try {
     await window.FB.setDoc(window.FB.doc(window.FB.db, 'properties', rec.id), rec, { merge: true });
     closeEditor();
     toast('✓ Property saved');
   } catch(e){
-    console.error('Save error:', e);
     toast('Save failed: ' + e.message);
   } finally {
     saving = false;
   }
 }
 
-/* ------------ submitReportFromEditor ------------ */
+/* ---------- submitReportFromEditor ---------- */
 async function submitReportFromEditor(){
   if(!currentUser){ toast('Sign in to submit'); return; }
   if(saving) return;
-
   const rName    = document.getElementById('repName').value.trim();
   const rContact = document.getElementById('repContact').value.trim();
   const rReason  = document.getElementById('repReason').value.trim();
@@ -1619,9 +1569,13 @@ async function submitReportFromEditor(){
   const formData = readPropertyForm();
   if(!formData) return;
 
-  const { addDoc, collection, doc, setDoc, serverTimestamp } = window.FB;
+  const pasteText = (document.getElementById('pasteReportText').value || '').trim();
   const snapshot = { ...formData };
+  if(pasteText && !snapshot.desc){
+    snapshot.desc = pasteText.slice(0, 800);
+  }
 
+  const { addDoc, collection, doc, setDoc, serverTimestamp } = window.FB;
   const report = {
     kind: 'submission',
     propertyId: null,
@@ -1636,7 +1590,8 @@ async function submitReportFromEditor(){
     status: 'pending',
     createdAt: serverTimestamp(),
     censorFields: { requesterName:true, requesterContact:true, reason:true },
-    reportSnapshot: snapshot
+    reportSnapshot: snapshot,
+    sourceNarrative: pasteText || null
   };
 
   saving = true;
@@ -1652,7 +1607,6 @@ async function submitReportFromEditor(){
     toast('✓ Report submitted — an editor will review & merge');
     if(document.getElementById('myReportsModal')?.classList.contains('open')) loadMyReports();
   } catch(e){
-    console.error('submitReportFromEditor', e);
     toast('Submit failed: ' + e.message);
   } finally {
     saving = false;
@@ -1660,7 +1614,7 @@ async function submitReportFromEditor(){
 }
 
 /* ============================================================
-   REPORT MODULE — requests, review, merge, view
+   REPORT MODULE
    ============================================================ */
 const REPORTS_COL = 'reportRequests';
 let currentReportPropertyId = null;
@@ -1763,7 +1717,8 @@ async function submitReportRequest(){
     requesterName: censorText(name), requesterContact: censorText(contact), reason: censorText(reason),
     status: 'pending', createdAt: serverTimestamp(),
     censorFields: { requesterName:true, requesterContact:true, reason:true },
-    reportSnapshot: snapshot
+    reportSnapshot: snapshot,
+    sourceNarrative: null
   };
   try {
     const ref = await addDoc(collection(window.FB.db, REPORTS_COL), censored);
@@ -1851,6 +1806,7 @@ async function openReportReview(id){
     const rawContact = currentReportRaw?.requesterContact ?? currentReportRequest.requesterContact ?? '';
     const rawReason  = currentReportRaw?.reason           ?? currentReportRequest.reason           ?? '';
     const s = currentReportRequest.reportSnapshot || {};
+    const narrative = currentReportRequest.sourceNarrative || '';
 
     body.innerHTML = `
       <div class="section-title" style="margin-top:0">Reporter (censored by default)</div>
@@ -1861,6 +1817,11 @@ async function openReportReview(id){
       ${currentReportRequest.kind === 'submission' ? `
         <div class="section-title">Property Data (editable — will be merged)</div>
         <div class="form-grid">${reviewPropertyFormHTML(s)}</div>
+
+        ${narrative ? `
+          <div class="section-title">📄 Original Report Text (source)</div>
+          <div style="background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.5;max-height:220px;overflow-y:auto;white-space:pre-wrap">${escapeHtml(narrative)}</div>
+        ` : ''}
 
         <div class="section-title">Merge Target</div>
         <div class="field full">
@@ -2029,7 +1990,6 @@ async function approveReportRequest(){
     toast(mergedPropertyId ? '✓ Report approved & merged into database' : '✓ Report approved');
     closeReportReview();
   } catch(e){
-    console.error(e);
     toast('Approve failed: ' + e.message);
   }
 }
@@ -2150,7 +2110,7 @@ function buildReportDocHTML(r){
     <table>
       ${row('Property Name', s.name)}
       ${row('Developer', s.developer)}
-      ${row('Type', s.type || (r.type))}
+      ${row('Type', s.type)}
       ${row('Sub-Type', s.subType || s.resSub || s.comSub)}
       ${row('Ghana Post GPS', s.gps)}
       ${row('Street', s.street)}
@@ -2256,7 +2216,578 @@ function updatePermissions(){
 }
 
 /* ============================================================
-   EXPORTS (CSV / KML / KMZ / GeoJSON / JSON)
+   SMART TEXT EXTRACTION ENGINE
+   ============================================================ */
+const NUM_WORDS = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10,
+                    eleven:11, twelve:12, fifteen:15, twenty:20, thirty:30, forty:40, fifty:50 };
+function _num(s){
+  if(s == null) return 0;
+  const str = String(s).trim().toLowerCase();
+  if(NUM_WORDS[str] != null) return NUM_WORDS[str];
+  return parseFloat(str.replace(/[,\s]/g, '')) || 0;
+}
+function _mult(w){
+  if(!w) return 1;
+  const wl = String(w).toLowerCase();
+  if(wl === 'million' || wl === 'm') return 1e6;
+  if(wl === 'billion' || wl === 'b') return 1e9;
+  if(wl === 'thousand' || wl === 'k') return 1e3;
+  return 1;
+}
+
+/* Parse date from many formats → YYYY-MM-DD */
+const MONTHS = { jan:1, january:1, feb:2, february:2, mar:3, march:3, apr:4, april:4,
+                 may:5, jun:6, june:6, jul:7, july:7, aug:8, august:8,
+                 sep:9, sept:9, september:9, oct:10, october:10, nov:11, november:11, dec:12, december:12 };
+function parseDateStr(str){
+  if(!str) return null;
+  const s = String(str).trim();
+  // ISO: 2024-03-15
+  let m = s.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+  if(m){
+    const [_, y, mo, d] = m;
+    return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+  // DD/MM/YYYY or DD-MM-YYYY (assume DMY for Ghana)
+  m = s.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\b/);
+  if(m){
+    let [_, d, mo, y] = m;
+    if(parseInt(d) > 12 && parseInt(mo) <= 12){ /* DD/MM OK */ }
+    else if(parseInt(mo) > 12 && parseInt(d) <= 12){ [d, mo] = [mo, d]; }
+    return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  }
+  // Month Year: "March 2024" or "Mar 2024"
+  const monthNames = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+  m = s.match(new RegExp(`\\b(${monthNames})\\s+(\\d{4})\\b`, 'i'));
+  if(m){
+    const mo = MONTHS[m[1].toLowerCase().slice(0,3)] || MONTHS[m[1].toLowerCase()];
+    return `${m[2]}-${String(mo).padStart(2,'0')}-01`;
+  }
+  // Day Month Year: "15 March 2024" or "15th March 2024"
+  m = s.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${monthNames})\\s+(\\d{4})\\b`, 'i'));
+  if(m){
+    const mo = MONTHS[m[2].toLowerCase().slice(0,3)] || MONTHS[m[2].toLowerCase()];
+    return `${m[3]}-${String(mo).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
+  }
+  // Month Day, Year: "March 15, 2024"
+  m = s.match(new RegExp(`\\b(${monthNames})\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})\\b`, 'i'));
+  if(m){
+    const mo = MONTHS[m[1].toLowerCase().slice(0,3)] || MONTHS[m[1].toLowerCase()];
+    return `${m[3]}-${String(mo).padStart(2,'0')}-${String(m[2]).padStart(2,'0')}`;
+  }
+  return null;
+}
+
+/* Parse amount from many formats → number */
+function parseAmountStr(str){
+  if(!str) return null;
+  let s = String(str).trim().toLowerCase();
+  // Strip currency tokens
+  s = s.replace(/gh[s₵]|ghana\s*cedis?|cedis?|usd|us\$|\$|dollars?/gi, ' ');
+  // Handle "2.5 million" / "150k" / "2,500,000"
+  let m = s.match(/(\d+(?:[.,]\d+)?)\s*(million|billion|thousand|[mkb])\b/i);
+  if(m){
+    const num = parseFloat(m[1].replace(/,/g, ''));
+    return Math.round(num * _mult(m[2]));
+  }
+  m = s.match(/(\d[\d,\.]*)/);
+  if(m){
+    const clean = m[1].replace(/,/g, '');
+    const n = parseFloat(clean);
+    if(!isNaN(n)) return n;
+  }
+  return null;
+}
+
+/* Main extraction routine */
+function extractFromText(rawText){
+  const result = { fields:{}, confidence:{}, warnings:[], found:[], narrative: rawText || '' };
+  if(!rawText || !rawText.trim()){
+    result.warnings.push('No text to analyse');
+    return result;
+  }
+  if(rawText.length > 20000){
+    result.warnings.push('Text truncated to 20,000 characters');
+    rawText = rawText.slice(0, 20000);
+  }
+  const t = rawText.replace(/\r\n?/g, '\n');
+  const tl = t.toLowerCase();
+  const set = (key, val, conf) => {
+    if(val == null || val === '') return;
+    result.fields[key] = val;
+    result.confidence[key] = conf || 'medium';
+    if(!result.found.includes(key)) result.found.push(key);
+  };
+
+  /* --- Region --- */
+  for(const r of REGIONS){
+    if(new RegExp('\\b' + r.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(t)){
+      set('region', r, 'high'); break;
+    }
+  }
+
+  /* --- City --- */
+  if(!result.fields.city){
+    outerCity: for(const r in GH_LOCS){
+      for(const c in GH_LOCS[r]){
+        if(new RegExp('\\b' + c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(t)){
+          set('city', c, 'high');
+          if(!result.fields.region) set('region', r, 'medium');
+          break outerCity;
+        }
+      }
+    }
+  }
+
+  /* --- Area --- */
+  if(result.fields.region && result.fields.city && GH_LOCS[result.fields.region]?.[result.fields.city]){
+    const areas = Object.keys(GH_LOCS[result.fields.region][result.fields.city]).filter(a => a !== '_new_');
+    for(const a of areas){
+      if(new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(t)){
+        set('area', a, 'high'); break;
+      }
+    }
+  }
+  if(!result.fields.area){
+    const all = new Set();
+    for(const r in GH_LOCS) for(const c in GH_LOCS[r]) for(const a in GH_LOCS[r][c]) if(a !== '_new_') all.add(a);
+    for(const a of all){
+      if(new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(t)){
+        set('area', a, 'medium'); break;
+      }
+    }
+  }
+  if(!result.fields.area){
+    const m = t.match(/(?:located\s+(?:in|at)|situated\s+(?:in|at)|neighbourhood|area)[:\s]+([A-Z][A-Za-z][A-Za-z\s\-']{2,40}?)(?:,|\.|\s(?:in|at)\s|\n|$)/i);
+    if(m && m[1].trim().length > 3) set('area', m[1].trim(), 'low');
+  }
+
+  /* --- Ghana Post GPS --- */
+  const gpsM = t.match(/\b([A-Z]{2}-\d{3}-\d{4})\b/);
+  if(gpsM) set('gps', gpsM[1], 'high');
+
+  /* --- Coordinates --- */
+  const coordPatterns = [
+    /(-?\d{1,2}\.\d{3,})\s*[,°]\s*(N|S)?\s*[,;\s]+(-?\d{1,3}\.\d{3,})\s*[,°]?\s*(E|W)?/i,
+    /lat(?:itude)?[:\s]+(-?\d{1,2}\.\d+)[^\d\-]+(?:lng|long(?:itude)?)[:\s]+(-?\d{1,3}\.\d+)/i
+  ];
+  for(const re of coordPatterns){
+    const m = t.match(re);
+    if(m){
+      let lat = parseFloat(m[1]), lng = parseFloat(m[3] || m[2]);
+      if(/S/i.test(m[2] || '')) lat = -Math.abs(lat);
+      if(/W/i.test(m[4] || '')) lng = -Math.abs(lng);
+      if(lat >= -1.5 && lat <= 11.5 && lng >= -3.5 && lng <= 1.5){
+        set('lat', lat, 'high'); set('lng', lng, 'high'); break;
+      }
+    }
+  }
+
+  /* --- Property type --- */
+  const resRe = /(residential|villa|town\s*house|townhouse|apartment|flat\b|bungalow|duplex|semi[-\s]?detached|detached|family\s*home|residence|dwelling)/i;
+  const comRe = /(commercial|office\s*building|retail|warehouse|shopping\s*(?:mall|centre|center)|mall|industrial\s*(?:building|property|warehouse)|storefront|shop\b)/i;
+  const resHit = resRe.test(tl), comHit = comRe.test(tl);
+  if(resHit && !comHit) set('type', 'Residential', 'high');
+  else if(comHit && !resHit) set('type', 'Commercial', 'high');
+  else if(resHit && comHit){
+    set('type', tl.search(resRe) < tl.search(comRe) ? 'Residential' : 'Commercial', 'medium');
+    result.warnings.push('Both residential & commercial keywords detected — verify type');
+  }
+
+  /* --- Sub-type --- */
+  if(result.fields.type === 'Residential'){
+    const map = [
+      [/semi[-\s]?detached/i, 'Semi-Detached'],
+      [/town\s*house|townhouse/i, 'Townhouse'],
+      [/detached/i, 'Detached'],
+      [/apartment|flat\b/i, 'Apartment'],
+      [/bungalow|villa|duplex/i, 'House'],
+      [/house|home|dwelling/i, 'House']
+    ];
+    for(const [re, v] of map){ if(re.test(tl)){ set('resSub', v, 'high'); break; } }
+  } else if(result.fields.type === 'Commercial'){
+    const map = [
+      [/warehouse/i, 'Warehouse'],
+      [/shopping\s*(?:mall|centre|center)|mall/i, 'Mall'],
+      [/retail|shop|storefront/i, 'Shops'],
+      [/office/i, 'Office']
+    ];
+    for(const [re, v] of map){ if(re.test(tl)){ set('comSub', v, 'high'); break; } }
+  }
+
+  /* --- Rooms --- */
+  const wn = '(\\d+|one|two|three|four|five|six|seven|eight|nine|ten)';
+  const bm = tl.match(new RegExp('\\b' + wn + '\\s*-?\\s*(?:bed(?:room)?s?|br\\b)', 'i'));
+  if(bm){ const v = _num(bm[1]); if(v >= 0 && v <= 20) set('bed', v, 'high'); }
+  const bam = tl.match(new RegExp('\\b' + wn + '\\s*-?\\s*(?:bath(?:room)?s?)', 'i'));
+  if(bam){ const v = _num(bam[1]); if(v >= 0 && v <= 20) set('bath', v, 'high'); }
+  const wm = tl.match(new RegExp('\\b' + wn + '\\s*-?\\s*(?:wash(?:room)?s?|toilet)', 'i'));
+  if(wm){ const v = _num(wm[1]); if(v >= 0 && v <= 20) set('wash', v, 'high'); }
+  const flm = tl.match(new RegExp('\\b' + wn + '\\s*-?\\s*(?:storey|story|floors?|levels?)', 'i'));
+  if(flm){ const v = _num(flm[1]); if(v >= 0 && v <= 50) set('floors', v, 'high'); }
+
+  /* --- Floor area --- */
+  let faM = tl.match(/(\d[\d,.]*)\s*(?:sqm|m2|m²|square\s*met(?:er|re)s?)/i);
+  if(faM) set('floorArea', _num(faM[1]), 'high');
+  else {
+    const ftM = tl.match(/(\d[\d,.]*)\s*(?:sq\s*ft|ft2|ft²|square\s*feet)/i);
+    if(ftM){
+      set('floorArea', Math.round(_num(ftM[1]) / 10.7639 * 100) / 100, 'medium');
+      result.warnings.push('Floor area converted from sq ft to sqm');
+    }
+  }
+
+  /* --- Land size --- */
+  let landM = tl.match(/(\d[\d,.]*)\s*(?:acres?|acre)/i);
+  if(landM) set('land', _num(landM[1]), 'high');
+  else {
+    landM = tl.match(/(\d[\d,.]*)\s*(?:hectares?|ha)\b/i);
+    if(landM){
+      set('land', Math.round(_num(landM[1]) * 2.47105 * 10000) / 10000, 'medium');
+      result.warnings.push('Land converted from hectares to acres');
+    } else {
+      const sqmM = tl.match(/(\d[\d,.]*)\s*(?:sqm|m2|m²|square\s*met(?:er|re)s?)\s+(?:of\s+)?(?:land|plot)/i);
+      if(sqmM){
+        set('land', Math.round(_num(sqmM[1]) / ACRE_TO_SQM * 10000) / 10000, 'medium');
+        result.warnings.push('Land converted from sqm to acres');
+      }
+    }
+  }
+
+  /* --- Transaction type --- */
+  const saleRe = /(sold|purchased|bought|sale\s*(?:price|price\s*of|completed)|for\s*sale|transaction\s*(?:price|value)|consideration)/i;
+  const rentalRe = /(rented|for\s*rent|letting|monthly\s*rent|annual\s*rent|per\s*annum\s*rent|tenant|tenancy\s*agreement)/i;
+  if(saleRe.test(tl) && !rentalRe.test(tl)) set('txType', 'Sale', 'high');
+  else if(rentalRe.test(tl) && !saleRe.test(tl)) set('txType', 'Rental', 'high');
+  else if(saleRe.test(tl) && rentalRe.test(tl)){
+    set('txType', 'Sale', 'low');
+    result.warnings.push('Both sale & rental keywords detected — verify transaction type');
+  }
+
+  /* --- Date of transaction --- */
+  const dateNear = tl.match(/(?:sold|purchased|transaction|date|completed|listed|valued)[^\n]{0,40}?(\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}|\d{4}-\d{1,2}-\d{1,2}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2},?\s+\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4})/i);
+  if(dateNear){ const d = parseDateStr(dateNear[1]); if(d) set('txDate', d, 'high'); }
+  else {
+    const anyDate = tl.match(/(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[\/\-\.]\d{1,2}[\/\-\.]\d{2,4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4})/i);
+    if(anyDate){ const d = parseDateStr(anyDate[1]); if(d) set('txDate', d, 'medium'); }
+  }
+
+  /* --- Amounts --- */
+  // GHS patterns
+  const ghsPatterns = [
+    /(?:ghs|gh₵|ghana\s*cedis?|cedis?)[\s:]*([\d,]+(?:\.\d+)?(?:\s*(?:million|billion|thousand|[mkb])\b)?)/i,
+    /([\d,]+(?:\.\d+)?(?:\s*(?:million|billion|thousand|[mkb])\b)?)\s*(?:ghs|gh₵|cedis?|ghana\s*cedis?)/i
+  ];
+  let ghsVal = null;
+  for(const re of ghsPatterns){
+    const m = t.match(re);
+    if(m){ ghsVal = parseAmountStr(m[1]); if(ghsVal) break; }
+  }
+  if(ghsVal != null && ghsVal > 0) set('amount', ghsVal, 'high');
+  // USD patterns
+  const usdPatterns = [
+    /(?:usd|us\$|\$)[\s:]*([\d,]+(?:\.\d+)?(?:\s*(?:million|billion|thousand|[mkb])\b)?)/i,
+    /([\d,]+(?:\.\d+)?(?:\s*(?:million|billion|thousand|[mkb])\b)?)\s*(?:usd|us\s*dollars?|dollars?|us\$)/i
+  ];
+  let usdVal = null;
+  for(const re of usdPatterns){
+    const m = t.match(re);
+    if(m){ usdVal = parseAmountStr(m[1]); if(usdVal) break; }
+  }
+  if(usdVal != null && usdVal > 0) set('amountUsd', usdVal, 'high');
+  // If only one was found, derive the other from FX
+  if(ghsVal && !usdVal) set('amountUsd', Math.round(ghsVal * fxRates.USD), 'medium');
+  if(usdVal && !ghsVal) set('amount', Math.round(usdVal / fxRates.USD), 'medium');
+
+  /* --- Interest --- */
+  if(/freehold/i.test(tl)) set('interest', 'Freehold', 'high');
+  else if(/sub[-\s]?lease/i.test(tl)) set('interest', 'Sub-Lease', 'high');
+  else if(/leasehold/i.test(tl)) set('interest', 'Leasehold', 'high');
+  else if(/tenancy/i.test(tl)) set('interest', 'Tenancy', 'high');
+
+  /* --- Title --- */
+  if(/title\s*(?:status)?[:\s]*(?:registered|with\s*title)/i.test(tl) || /registered\s*title/i.test(tl)) set('titleStatus', 'Registered', 'high');
+  else if(/unregistered/i.test(tl)) set('titleStatus', 'Unregistered', 'high');
+  else if(/in\s*progress|pending\s*title/i.test(tl)) set('titleStatus', 'In Progress', 'high');
+  else if(/disputed|litigation|court/i.test(tl)) set('titleStatus', 'Disputed', 'high');
+
+  /* --- Arms length --- */
+  if(/arm[’']?s[-\s]?length/i.test(tl)){
+    if(/not\s+(?:an\s+)?arm|related\s*party|family\s*transfer/i.test(tl)) set('arms', 'No', 'medium');
+    else set('arms', 'Yes', 'high');
+  }
+
+  /* --- Unexpired term --- */
+  const termYrM = tl.match(/(\d+)\s*(?:years?|yrs?)\s*(?:remaining|unexpired|left|to\s*run|term)/i);
+  if(termYrM){ set('term', parseInt(termYrM[1]), 'high'); set('termUnit', 'years', 'high'); }
+  else {
+    const termMoM = tl.match(/(\d+)\s*(?:months?)\s*(?:remaining|unexpired|left|to\s*run|term)/i);
+    if(termMoM){ set('term', parseInt(termMoM[1]), 'high'); set('termUnit', 'months', 'high'); }
+    else {
+      const leaseYrs = tl.match(/(?:lease|leasehold)\s+(?:of\s+)?(\d+)\s*(?:years?|yrs?)/i);
+      if(leaseYrs){ set('term', parseInt(leaseYrs[1]), 'medium'); set('termUnit', 'years', 'medium'); }
+    }
+  }
+
+  /* --- Developer --- */
+  const devM = t.match(/(?:developed\s+by|developer[:\s]+|constructed\s+by|built\s+by)\s*([A-Z][A-Za-z0-9&'\.\s\-]{2,60}?)(?:[,.\n]|$)/i);
+  if(devM) set('developer', devM[1].trim(), 'medium');
+
+  /* --- Property name heuristics --- */
+  const namePatterns = [
+    /property\s*(?:name)?[:\s]+["']?([A-Z][A-Za-z0-9&'\.\s\-]{2,80}?)["']?(?=[,.\n]|$)/i,
+    /subject\s*property[:\s]+["']?([A-Z][A-Za-z0-9&'\.\s\-]{2,80}?)["']?(?=[,.\n]|$)/i,
+    /^["']?([A-Z][A-Za-z0-9&'\.\s\-]{3,80}?(?:villa|house|estate|apartments?|towers?|building|residence))["']?\s*$/mi
+  ];
+  for(const re of namePatterns){
+    const m = t.match(re);
+    if(m && m[1] && m[1].trim().length >= 3){
+      const candidate = m[1].trim();
+      // Reject if candidate is just the region/city/area
+      if(candidate !== result.fields.region && candidate !== result.fields.city && candidate !== result.fields.area){
+        set('name', candidate, 'medium'); break;
+      }
+    }
+  }
+
+  /* --- Source --- */
+  if(/lands\s*commission/i.test(tl)) set('source', 'Lands Commission', 'high');
+  else if(/valuation\s*firm/i.test(tl)) set('source', 'Valuation Firm', 'high');
+  else if(/\bvaluer\b/i.test(tl)) set('source', 'Valuer', 'high');
+  else if(/real\s*estate\s*broker|\bbroker\b|realtor/i.test(tl)) set('source', 'Real Estate Broker', 'medium');
+  else if(/listing\s*portal|jiji|meqasa|tonaton/i.test(tl)) set('source', 'Listing Portal', 'medium');
+
+  /* --- Data type --- */
+  if(/valuation\s*opinion|valued\s*at|professional\s*valuation|market\s*value/i.test(tl)) set('dataType', 'Valuation Opinion', 'high');
+  else if(/asking\s*price|listed\s*(?:for|at)|listing\s*price/i.test(tl)) set('dataType', 'Asking Price', 'high');
+  else if(/actual\s*transaction|sold\s*(?:for|in)|completed\s*sale|transaction\s*(?:price|value)/i.test(tl)) set('dataType', 'Actual Transaction', 'medium');
+
+  /* --- Valuation details --- */
+  if(result.fields.dataType === 'Valuation Opinion'){
+    if(/purpose\s*of\s*valuation|for\s*mortgage|for\s*(?:bank\s*)?loan/i.test(tl)){
+      set('dataSubtype', 'Purpose', 'high');
+      if(/mortgage|loan\s*security/i.test(tl)) set('purposeOfValuation', 'Mortgage / Loan Security', 'high');
+      else if(/insurance/i.test(tl)) set('purposeOfValuation', 'Insurance', 'high');
+      else if(/compensation/i.test(tl)) set('purposeOfValuation', 'Compensation', 'high');
+      else if(/taxation|tax/i.test(tl)) set('purposeOfValuation', 'Taxation', 'high');
+      else if(/sale|letting/i.test(tl)) set('purposeOfValuation', 'Sales & Letting', 'medium');
+    }
+    if(/basis\s*of\s*value|market\s*(?:rent|value)/i.test(tl)){
+      if(!result.fields.dataSubtype) set('dataSubtype', 'Basis', 'high');
+      if(/market\s*rent/i.test(tl)) set('basisOfValue', 'Market Rent', 'high');
+      else if(/investment\s*value/i.test(tl)) set('basisOfValue', 'Investment Value', 'high');
+      else if(/liquidation/i.test(tl)) set('basisOfValue', 'Liquidation Value', 'high');
+      else if(/rental\s*value/i.test(tl)) set('basisOfValue', 'Rental Value', 'high');
+      else if(/market\s*value/i.test(tl)) set('basisOfValue', 'Market Value', 'high');
+    }
+    if(/method\s*of\s*valuation|valuation\s*method/i.test(tl)){
+      if(!result.fields.dataSubtype) set('dataSubtype', 'Method', 'high');
+    }
+    if(/market\s*comparison|comparable\s*sales|comparables/i.test(tl)) set('methodOfValuation', 'Market Comparison', 'high');
+    else if(/depreciated\s*replacement|drc\b/i.test(tl)) set('methodOfValuation', 'Depreciated Replacement Cost (DRC)', 'high');
+    else if(/investment\s*method|capitali[sz]ation/i.test(tl)) set('methodOfValuation', 'Investment Method', 'high');
+    else if(/profit\s*method/i.test(tl)) set('methodOfValuation', 'Profit Method', 'high');
+    else if(/residual\s*method/i.test(tl)) set('methodOfValuation', 'Residual Method', 'high');
+    // Market rent amount
+    const mrM = t.match(/market\s*rent[:\s]*(?:ghs|gh₵|cedis?)?\s*([\d,]+(?:\.\d+)?(?:\s*(?:million|thousand|k)\b)?)/i);
+    if(mrM){ const v = parseAmountStr(mrM[1]); if(v) set('marketRent', v, 'high'); }
+  }
+
+  /* --- Description --- */
+  // Try to find a "description" section
+  const descM = t.match(/(?:description|subject\s*property|property\s*description)[:\s]*\n?([\s\S]{40,800}?)(?:\n\n|\n[A-Z][A-Z\s]{3,}:|$)/i);
+  if(descM && descM[1].trim().length > 40){
+    set('desc', descM[1].trim().slice(0, 800), 'high');
+  } else {
+    // First paragraph of 60+ chars
+    const firstPara = t.split(/\n\s*\n/).find(p => p.trim().length >= 60);
+    if(firstPara) set('desc', firstPara.trim().slice(0, 800), 'low');
+  }
+
+  /* --- Valuation notes --- */
+  const notesM = t.match(/(?:notes?|assumptions?|remarks?|comments?)[:\s]*\n?([\s\S]{40,600}?)(?:\n\n|\n[A-Z][A-Z\s]{3,}:|$)/i);
+  if(notesM && notesM[1].trim().length > 40){
+    set('valuationNotes', notesM[1].trim().slice(0, 600), 'medium');
+  }
+
+  return result;
+}
+
+/* --- Run extraction (button handler) --- */
+function runExtraction(){
+  const text = document.getElementById('pasteReportText').value;
+  if(!text || !text.trim()){
+    document.getElementById('extractionSummary').innerHTML =
+      '<div class="extract-empty">❌ No text to analyse. Paste a report first, or click <b>Sample</b>.</div>';
+    return;
+  }
+  const result = extractFromText(text);
+  if(result.found.length === 0){
+    document.getElementById('extractionSummary').innerHTML =
+      '<div class="extract-warn">⚠️ No fields could be extracted. Try a more detailed report, or fill the form manually below.</div>';
+    return;
+  }
+  applyExtraction(result);
+  showExtractionSummary(result);
+  toast(`✓ Extracted ${result.found.length} fields`);
+}
+
+/* --- Apply extraction → form fields --- */
+function applyExtraction(result){
+  const f = result.fields;
+  const setVal = (id, val) => { if(val != null && val !== '') document.getElementById(id).value = val; };
+
+  setVal('eRegion', f.region);
+  setVal('eCity', f.city);
+  setVal('eArea', f.area);
+  setVal('eStreet', f.street);
+  if(f.gps){ document.getElementById('eGps').value = f.gps; formatGps(document.getElementById('eGps')); }
+  if(f.lat != null) document.getElementById('eLat').value = Number(f.lat).toFixed(6);
+  if(f.lng != null) document.getElementById('eLng').value = Number(f.lng).toFixed(6);
+
+  setVal('eName', f.name);
+  setVal('eDev', f.developer);
+
+  if(f.type){
+    pickType(f.type);
+    showStep(2);
+    if(f.type === 'Residential' && f.resSub){
+      document.getElementById('eResSub').value = f.resSub;
+      onSubTypePick();
+      showStep(3);
+    } else if(f.type === 'Commercial' && f.comSub){
+      document.getElementById('eComSub').value = f.comSub;
+      onSubTypePick();
+      showStep(3);
+    }
+  }
+
+  if(f.bed != null) document.getElementById('eBed').value = f.bed;
+  if(f.bath != null) document.getElementById('eBath').value = f.bath;
+  if(f.wash != null){
+    document.getElementById('eWash').value = f.wash;
+    document.getElementById('cWash').value = f.wash;
+  }
+  if(f.floors != null){
+    document.getElementById('eFloors').value = f.floors;
+    document.getElementById('cFloors').value = f.floors;
+  }
+  if(f.floorArea != null){ document.getElementById('eFloorArea').value = f.floorArea; updateFloorHint(); }
+  if(f.land != null){
+    document.getElementById('rLand').value = f.land;
+    document.getElementById('cLand').value = f.land;
+    updateLandHints();
+  }
+
+  if(f.txType) document.getElementById('eTxType').value = f.txType;
+  if(f.txDate) document.getElementById('eTxDate').value = f.txDate;
+  if(f.term != null) document.getElementById('eTerm').value = f.term;
+  if(f.termUnit) document.getElementById('eTermUnit').value = f.termUnit;
+  if(f.interest) document.getElementById('eInterest').value = f.interest;
+  if(f.titleStatus) document.getElementById('eTitleStatus').value = f.titleStatus;
+  if(f.arms) document.getElementById('eArms').value = f.arms;
+
+  if(f.amount != null){
+    document.getElementById('eAmount').value = f.amount;
+    if(f.amountUsd == null) onAmountInput('ghs');
+  }
+  if(f.amountUsd != null){
+    document.getElementById('eAmountUsd').value = f.amountUsd;
+    if(f.amount == null) onAmountInput('usd');
+  }
+
+  if(f.desc) document.getElementById('eDesc').value = String(f.desc).slice(0, 1000);
+  if(f.source) document.getElementById('eSource').value = f.source;
+  if(f.dataType){
+    document.getElementById('eDataType').value = f.dataType;
+    onDataTypeChange();
+  }
+  if(f.dataSubtype){
+    document.getElementById('eValuationSubtype').value = f.dataSubtype;
+    onValuationSubtypeChange();
+  }
+  if(f.purposeOfValuation) document.getElementById('ePurposeOfValuation').value = f.purposeOfValuation;
+  if(f.basisOfValue){
+    document.getElementById('eBasisOfValue').value = f.basisOfValue;
+    onBasisChange();
+  }
+  if(f.methodOfValuation) document.getElementById('eMethodOfValuation').value = f.methodOfValuation;
+  if(f.marketRent != null){
+    document.getElementById('eMarketRent').value = f.marketRent;
+    onMarketRentInput();
+  }
+  if(f.valuationNotes) document.getElementById('eValuationNotes').value = String(f.valuationNotes).slice(0, 2000);
+
+  onTxTypeChange();
+}
+
+/* --- Extraction summary UI --- */
+const EXTRACT_LABELS = {
+  name:'Property Name', developer:'Developer', type:'Type', resSub:'Sub-Type',
+  region:'Region', city:'City', area:'Area', street:'Street', gps:'Ghana Post GPS',
+  lat:'Latitude', lng:'Longitude', bed:'Bedrooms', bath:'Bathrooms', wash:'Washrooms',
+  floors:'Floors', floorArea:'Floor Area', land:'Land (acre)', txType:'Transaction',
+  txDate:'Date', term:'Unexpired Term', interest:'Interest', titleStatus:'Title',
+  arms:'Arms Length', amount:'Amount GHS', amountUsd:'Amount USD', source:'Source',
+  dataType:'Data Type', dataSubtype:'Val. Category', purposeOfValuation:'Purpose',
+  basisOfValue:'Basis', methodOfValuation:'Method', marketRent:'Market Rent',
+  valuationNotes:'Val. Notes', desc:'Description'
+};
+function fmtExtractValue(key, v){
+  if(v == null) return '';
+  if(key === 'amount' || key === 'amountUsd' || key === 'marketRent'){
+    return Number(v).toLocaleString();
+  }
+  if(key === 'floorArea') return `${v} sqm`;
+  if(key === 'land') return `${v} acre`;
+  if(key === 'desc' || key === 'valuationNotes'){
+    const str = String(v);
+    return str.length > 50 ? str.slice(0, 50) + '…' : str;
+  }
+  return String(v);
+}
+function showExtractionSummary(result){
+  const box = document.getElementById('extractionSummary');
+  const badges = result.found
+    .filter(k => k !== 'desc' || result.confidence.desc === 'high')
+    .map(k => `<span class="badge-found">✓ ${escapeHtml(EXTRACT_LABELS[k] || k)}: ${escapeHtml(fmtExtractValue(k, result.fields[k]))}</span>`)
+    .join('');
+  const warnHtml = result.warnings.length
+    ? `<div style="margin-top:6px;font-size:11.5px;color:#7a5a00">${result.warnings.map(w => '⚠️ ' + escapeHtml(w)).join('<br>')}</div>`
+    : '';
+  box.innerHTML = `<div class="extract-success">
+    <b>✓ Extracted ${result.found.length} fields</b>
+    <div style="margin-top:6px">${badges}</div>
+    ${warnHtml}
+    <div style="margin-top:8px;font-size:11.5px;color:#3a5a3a">Review and correct the form below before submitting.</div>
+  </div>`;
+}
+
+/* --- Sample report --- */
+function loadSampleReport(){
+  const sample = `VALUATION REPORT — SUBJECT PROPERTY
+
+Property: Sunset Villa
+Location: East Legon, Greater Accra
+Ghana Post GPS: GA-123-4567
+Coordinates: 5.633500, -0.158000
+
+Subject property is a 4-bedroom detached house with 3 bathrooms and 1 washroom, built on 0.5 acre of land with a total floor area of approximately 320 sqm. The building is a 2-storey structure developed by XYZ Estates Ltd.
+
+Tenure: Freehold with registered title. The property was sold in March 2024 for GHS 2,500,000 (approximately USD 165,000) in an arms length transaction.
+
+Purpose of Valuation: Mortgage / Loan Security
+Basis of Value: Market Value
+Method of Valuation: Market Comparison
+Market Rent: GHS 8,500 per month
+
+Notes: The property is in good condition with recent renovations. Comparables from the neighbourhood indicate consistent pricing.`;
+  document.getElementById('pasteReportText').value = sample;
+  toast('Sample report loaded — click Auto-Extract');
+}
+
+/* ============================================================
+   EXPORTS
    ============================================================ */
 function escapeXml(s){ return String(s ?? '').replace(/[<>&'"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c])); }
 function csvCell(v){
@@ -2388,9 +2919,8 @@ function exportGeoJSON(){
   toast('GeoJSON downloaded');
 }
 function exportJSON(){
-  const data = props;
-  if(!data.length){ toast('No properties'); return; }
-  downloadBlob(JSON.stringify(data, null, 2), 'ghana-properties-backup.json', 'application/json');
+  if(!props.length){ toast('No properties'); return; }
+  downloadBlob(JSON.stringify(props, null, 2), 'ghana-properties-backup.json', 'application/json');
   toast('Backup downloaded');
 }
 function importJSON(){
@@ -2459,25 +2989,20 @@ function doSignInGoogle(){
 function doSignOut(){
   window.FB.signOut(window.FB.auth).catch(e => toast('Sign-out failed: ' + e.message));
 }
-
 async function bootstrapUser(user){
   currentUser = user;
-  isAdmin = false;
-  isEditor = false;
+  isAdmin = false; isEditor = false;
   if(user){
     try {
       const snap = await window.FB.getDoc(window.FB.doc(window.FB.db, 'users', user.uid));
       const role = snap.exists() ? (snap.data().role || 'viewer') : 'viewer';
       isAdmin = role === 'admin';
       isEditor = role === 'admin' || role === 'editor';
-    } catch(e){
-      console.warn('user role fetch failed', e);
-    }
+    } catch(e){ console.warn('user role fetch failed', e); }
   }
   renderAuthBox();
   updatePermissions();
 }
-
 function subscribeProps(){
   const { collection, onSnapshot, query } = window.FB;
   if(unsubProps) unsubProps();
@@ -2488,20 +3013,19 @@ function subscribeProps(){
   }, err => console.error('props stream', err));
 }
 
-/* ------------ boot ------------ */
+/* ---------- boot ---------- */
 window.addEventListener('fb-ready', () => {
   initMap();
   updateFxBanner();
   fetchFxRate(false);
-
   window.FB.onAuthStateChanged(window.FB.auth, async user => {
     await bootstrapUser(user);
     subscribeProps();
   });
-
-  // Ensure viewer role class is set even if user is anonymous
   updatePermissions();
 });
 </script>
+</script>
 </body>
 </html>
+
